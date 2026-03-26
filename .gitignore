@@ -1,0 +1,21 @@
+# Environnement Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Variables d'environnement (contient les mots de passe !)
+.env
+
+# Logs
+*.log
+logs/
+
+# Base de données locale
+*.db
+*.sqlite
+
+# Fichiers système
+.DS_Store
+Thumbs.db
