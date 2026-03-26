@@ -1,16 +1,16 @@
 #!/bin/bash
-# Lance tous les services nécessaires au portail captif
-
-echo "Démarrage des services..."
+echo "Démarrage des services du portail captif..."
 
 sudo service mysql start
 echo "  ✓ MySQL"
 
-sudo service freeradius start 2>/dev/null || echo "  ⚠ FreeRADIUS (pas encore installé)"
+sudo service freeradius start
+echo "  ✓ FreeRADIUS"
 
 echo ""
-echo "Statut :"
-sudo service mysql status | grep -E "running|stopped"
+echo "Test rapide RADIUS :"
+radtest etudiant01 'Etudiant@2025!' 127.0.0.1 0 'RadiusSecret@2025!' \
+  | grep -E "Accept|Reject"
 
 echo ""
-echo "Prêt ! Lance ensuite : source venv/bin/activate && python3 app.py"
+echo "Services prêts. Lance : cd ~/captive-portal && source venv/bin/activate"
