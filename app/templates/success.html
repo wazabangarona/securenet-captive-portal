@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Connecté — Portail WiFi{% endblock %}
+
+{% block extra_styles %}
+.status-card { text-align: center; }
+.check { font-size: 3rem; margin-bottom: 1rem; }
+h1 { font-size: 1.4rem; color: #1e293b; margin-bottom: 0.5rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; margin-bottom: 2rem; }
+.info-box {
+    background: #f8fafc; border-radius: 10px;
+    padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+    text-align: left;
+}
+.info-row {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 0.4rem 0;
+    font-size: 0.9rem; border-bottom: 1px solid #e2e8f0;
+}
+.info-row:last-child { border-bottom: none; }
+.info-label { color: #64748b; }
+.info-value { font-weight: 500; color: #1e293b; }
+.badge {
+    display: inline-block; padding: 0.2rem 0.6rem;
+    border-radius: 999px; font-size: 0.75rem; font-weight: 500;
+}
+.badge-student { background: #ede9fe; color: #6d28d9; }
+.badge-staff   { background: #dcfce7; color: #166534; }
+.badge-guest   { background: #fef3c7; color: #92400e; }
+.badge-admin   { background: #fee2e2; color: #991b1b; }
+.btn-logout {
+    width: 100%; padding: 0.75rem;
+    background: white; color: #6366f1;
+    border: 1.5px solid #6366f1; border-radius: 8px;
+    font-size: 0.95rem; font-weight: 500; cursor: pointer;
+    transition: background 0.15s;
+    text-decoration: none; display: block; text-align: center;
+}
+.btn-logout:hover { background: #f5f3ff; }
+{% endblock %}
+
+{% block content %}
+<div class="card status-card">
+    <div class="check">✅</div>
+    <h1>Vous êtes connecté !</h1>
+    <p class="subtitle">Internet est maintenant accessible.</p>
+
+    <div class="info-box">
+        <div class="info-row">
+            <span class="info-label">Utilisateur</span>
+            <span class="info-value">{{ username }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Profil</span>
+            <span class="info-value">
+                <span class="badge badge-{{ role }}">{{ role }}</span>
+            </span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Statut</span>
+            <span class="info-value" style="color:#16a34a">● Actif</span>
+        </div>
+    </div>
+
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout">
+        Se déconnecter
+    </a>
+</div>
+{% endblock %}
