@@ -1,86 +1,85 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureNet — Authentification requise</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
+</head>
+<body>
+<div class="login-shell">
+  <div class="scanline"></div>
 
-{% block title %}Connexion — Portail WiFi{% endblock %}
-
-{% block extra_styles %}
-.logo { text-align: center; margin-bottom: 2rem; }
-.logo .icon { font-size: 2.5rem; }
-.logo h1 { font-size: 1.4rem; font-weight: 600; color: #1e293b; margin-top: 0.5rem; }
-.logo p  { color: #64748b; font-size: 0.9rem; margin-top: 0.25rem; }
-
-.form-group { margin-bottom: 1.25rem; }
-label { display: block; font-size: 0.85rem; font-weight: 500;
-        color: #475569; margin-bottom: 0.4rem; }
-input[type="text"],
-input[type="password"] {
-    width: 100%; padding: 0.7rem 1rem;
-    border: 1.5px solid #e2e8f0; border-radius: 8px;
-    font-size: 1rem; color: #1e293b;
-    transition: border-color 0.15s, box-shadow 0.15s;
-}
-input:focus {
-    outline: none; border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
-}
-.btn-login {
-    width: 100%; padding: 0.8rem;
-    background: #6366f1; color: white;
-    border: none; border-radius: 8px;
-    font-size: 1rem; font-weight: 500; cursor: pointer;
-    transition: background 0.15s, transform 0.1s;
-}
-.btn-login:hover  { background: #4f46e5; }
-.btn-login:active { transform: scale(0.98); }
-
-.footer-note {
-    text-align: center; margin-top: 1.5rem;
-    font-size: 0.8rem; color: #94a3b8;
-    line-height: 1.5;
-}
-.footer-note a { color: #6366f1; text-decoration: none; }
-{% endblock %}
-
-{% block content %}
-<div class="card">
-    <div class="logo">
-        <div class="icon">📶</div>
-        <h1>WiFi Campus</h1>
-        <p>Connectez-vous pour accéder à Internet</p>
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-logo">SecureNet</div>
+      <div class="login-subtitle">Portail d'accès sécurisé — WiFi Campus</div>
     </div>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <div class="alert alert-{{ category }}">{{ message }}</div>
-        {% endfor %}
-    {% endwith %}
+    <div class="login-body">
 
-    <form method="POST" action="{{ url_for('auth.login') }}">
+      <!-- Infos système -->
+      <div class="login-sys-info">
+        <div class="sys-row">
+          <span class="sys-key">SYSTÈME</span>
+          <span class="sys-val">SECURENET v2.5</span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-key">PROTOCOLE</span>
+          <span class="sys-val">RADIUS / EAP</span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-key">CHIFFREMENT</span>
+          <span class="sys-val">TLS 1.3 / AES-256</span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-key">STATUT</span>
+          <span class="sys-val">
+            <span class="pulse" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:4px;"></span>
+            OPÉRATIONNEL
+          </span>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="cyber-alert {{ category }}">
+            {% if category == 'error' %}⚠{% else %}✓{% endif %}
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.login') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-group">
-            <label for="username">Identifiant</label>
-            <input type="text" id="username" name="username"
-                   placeholder="ex : etudiant01"
-                   autocomplete="username"
-                   required autofocus>
+          <label class="form-label">Identifiant</label>
+          <input class="form-input" type="text" name="username"
+                 placeholder="ex: etudiant01"
+                 autocomplete="username" required autofocus>
         </div>
 
         <div class="form-group">
-            <label for="password">Mot de passe</label>
-            <input type="password" id="password" name="password"
-                   autocomplete="current-password"
-                   required>
+          <label class="form-label">Mot de passe</label>
+          <input class="form-input" type="password" name="password"
+                 placeholder="••••••••••"
+                 autocomplete="current-password" required>
         </div>
 
-        <button type="submit" class="btn-login">
-            Se connecter →
+        <button type="submit" class="btn-cyber btn-green"
+                style="width:100%;text-align:center;padding:10px;font-size:11px;letter-spacing:2px;">
+          AUTHENTIFICATION →
         </button>
-    </form>
+      </form>
+    </div>
 
-    <p class="footer-note">
-        En vous connectant, vous acceptez les
-        <a href="/cgu">Conditions d'Utilisation</a>.<br>
-        Vos connexions sont enregistrées conformément à la loi.
-    </p>
+    <div class="login-footer">
+      Accès soumis à authentification RADIUS<br>
+      Toutes les connexions sont enregistrées et surveillées<br>
+      En vous connectant, vous acceptez les <a href="/cgu" style="color:var(--green)">conditions d'utilisation</a>
+    </div>
+  </div>
 </div>
-{% endblock %}
+</body>
+</html>

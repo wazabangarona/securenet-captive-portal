@@ -1,0 +1,45 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Sessions{% endblock %}
+{% block page_title %}Historique des sessions{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div class="section-header">
+        <h3>🔗 Sessions (50 dernières)</h3>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Utilisateur</th>
+                <th>IP</th>
+                <th>Connexion</th>
+                <th>Durée</th>
+                <th>Statut</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for s in sessions %}
+            <tr>
+                <td><strong>{{ s.user.username }}</strong>
+                    <span class="badge badge-{{ s.user.role }}">{{ s.user.role }}</span>
+                </td>
+                <td><code>{{ s.ip_address }}</code></td>
+                <td style="font-size:0.85rem;color:var(--muted);">
+                    {{ s.connected_at.strftime('%d/%m/%Y %H:%M') }}
+                </td>
+                <td style="font-size:0.85rem;">{{ s.duration_str() }}</td>
+                <td>
+                    {% if s.is_active %}
+                        <span class="badge badge-success">
+                            <span class="dot dot-green"></span>Active
+                        </span>
+                    {% else %}
+                        <span class="badge badge-info">Terminée</span>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

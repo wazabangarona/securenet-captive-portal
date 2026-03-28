@@ -1,68 +1,69 @@
-{% extends "base.html" %}
-{% block title %}Connecté — Portail WiFi{% endblock %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureNet — Accès accordé</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
+</head>
+<body>
+<div class="login-shell">
+  <div class="scanline"></div>
 
-{% block extra_styles %}
-.status-card { text-align: center; }
-.check { font-size: 3rem; margin-bottom: 1rem; }
-h1 { font-size: 1.4rem; color: #1e293b; margin-bottom: 0.5rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; margin-bottom: 2rem; }
-.info-box {
-    background: #f8fafc; border-radius: 10px;
-    padding: 1rem 1.25rem; margin-bottom: 1.5rem;
-    text-align: left;
-}
-.info-row {
-    display: flex; justify-content: space-between;
-    align-items: center; padding: 0.4rem 0;
-    font-size: 0.9rem; border-bottom: 1px solid #e2e8f0;
-}
-.info-row:last-child { border-bottom: none; }
-.info-label { color: #64748b; }
-.info-value { font-weight: 500; color: #1e293b; }
-.badge {
-    display: inline-block; padding: 0.2rem 0.6rem;
-    border-radius: 999px; font-size: 0.75rem; font-weight: 500;
-}
-.badge-student { background: #ede9fe; color: #6d28d9; }
-.badge-staff   { background: #dcfce7; color: #166534; }
-.badge-guest   { background: #fef3c7; color: #92400e; }
-.badge-admin   { background: #fee2e2; color: #991b1b; }
-.btn-logout {
-    width: 100%; padding: 0.75rem;
-    background: white; color: #6366f1;
-    border: 1.5px solid #6366f1; border-radius: 8px;
-    font-size: 0.95rem; font-weight: 500; cursor: pointer;
-    transition: background 0.15s;
-    text-decoration: none; display: block; text-align: center;
-}
-.btn-logout:hover { background: #f5f3ff; }
-{% endblock %}
-
-{% block content %}
-<div class="card status-card">
-    <div class="check">✅</div>
-    <h1>Vous êtes connecté !</h1>
-    <p class="subtitle">Internet est maintenant accessible.</p>
-
-    <div class="info-box">
-        <div class="info-row">
-            <span class="info-label">Utilisateur</span>
-            <span class="info-value">{{ username }}</span>
-        </div>
-        <div class="info-row">
-            <span class="info-label">Profil</span>
-            <span class="info-value">
-                <span class="badge badge-{{ role }}">{{ role }}</span>
-            </span>
-        </div>
-        <div class="info-row">
-            <span class="info-label">Statut</span>
-            <span class="info-value" style="color:#16a34a">● Actif</span>
-        </div>
+  <div class="login-card" style="max-width:440px;">
+    <div class="login-header">
+      <div class="login-logo" style="color:var(--green);">Accès accordé</div>
+      <div class="login-subtitle">Session sécurisée établie</div>
     </div>
 
-    <a href="{{ url_for('auth.logout') }}" class="btn-logout">
-        Se déconnecter
-    </a>
+    <div class="login-body">
+      <div class="login-sys-info">
+        <div class="sys-row">
+          <span class="sys-key">UTILISATEUR</span>
+          <span class="sys-val">{{ username }}</span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-key">PROFIL</span>
+          <span class="sys-val"><span class="tag tag-{{ role }}">{{ role | upper }}</span></span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-key">STATUT</span>
+          <span class="sys-val" style="color:var(--green);">
+            <span class="pulse" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:4px;"></span>
+            SESSION ACTIVE
+          </span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-key">DURÉE SESSION</span>
+          <span class="sys-val" id="session-timer">00:00:00</span>
+        </div>
+      </div>
+
+      <div class="cyber-alert success">
+        ✓ Internet est maintenant accessible. Votre trafic est chiffré.
+      </div>
+
+      <a href="{{ url_for('auth.logout') }}"
+         class="btn-cyber btn-red"
+         style="width:100%;text-align:center;padding:10px;font-size:11px;letter-spacing:2px;display:block;">
+        ⏻ TERMINER LA SESSION
+      </a>
+    </div>
+
+    <div class="login-footer">
+      Session surveillée · Déconnexion automatique après inactivité
+    </div>
+  </div>
 </div>
-{% endblock %}
+
+<script>
+const t0 = Date.now();
+function pad(n){ return String(n).padStart(2,'0'); }
+setInterval(()=>{
+  const s = Math.floor((Date.now()-t0)/1000);
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+  document.getElementById('session-timer').textContent = pad(h)+':'+pad(m)+':'+pad(ss);
+}, 1000);
+</script>
+</body>
+</html>

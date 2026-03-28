@@ -1,0 +1,93 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Nouvel utilisateur{% endblock %}
+{% block page_title %}Créer un utilisateur{% endblock %}
+
+{% block content %}
+<div class="section" style="max-width:540px;">
+    <div class="section-header">
+        <h3>👤 Nouveau compte</h3>
+    </div>
+    <div style="padding:1.5rem;">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div style="padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;
+                            background:{% if category=='error' %}#fef2f2{% else %}#f0fdf4{% endif %};
+                            color:{% if category=='error' %}#b91c1c{% else %}#166534{% endif %};
+                            border:1px solid {% if category=='error' %}#fecaca{% else %}#bbf7d0{% endif %};">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div style="margin-bottom:1.1rem;">
+                <label style="display:block;font-size:0.85rem;font-weight:500;
+                               color:#475569;margin-bottom:0.4rem;">
+                    Identifiant *
+                </label>
+                <input type="text" name="username" required
+                       style="width:100%;padding:0.65rem 0.9rem;
+                              border:1.5px solid #e2e8f0;border-radius:8px;font-size:0.95rem;">
+            </div>
+
+            <div style="margin-bottom:1.1rem;">
+                <label style="display:block;font-size:0.85rem;font-weight:500;
+                               color:#475569;margin-bottom:0.4rem;">
+                    Mot de passe *
+                </label>
+                <input type="password" name="password" required
+                       style="width:100%;padding:0.65rem 0.9rem;
+                              border:1.5px solid #e2e8f0;border-radius:8px;font-size:0.95rem;">
+            </div>
+
+            <div style="margin-bottom:1.1rem;">
+                <label style="display:block;font-size:0.85rem;font-weight:500;
+                               color:#475569;margin-bottom:0.4rem;">
+                    Nom complet
+                </label>
+                <input type="text" name="full_name"
+                       style="width:100%;padding:0.65rem 0.9rem;
+                              border:1.5px solid #e2e8f0;border-radius:8px;font-size:0.95rem;">
+            </div>
+
+            <div style="margin-bottom:1.1rem;">
+                <label style="display:block;font-size:0.85rem;font-weight:500;
+                               color:#475569;margin-bottom:0.4rem;">
+                    Email
+                </label>
+                <input type="email" name="email"
+                       style="width:100%;padding:0.65rem 0.9rem;
+                              border:1.5px solid #e2e8f0;border-radius:8px;font-size:0.95rem;">
+            </div>
+
+            <div style="margin-bottom:1.5rem;">
+                <label style="display:block;font-size:0.85rem;font-weight:500;
+                               color:#475569;margin-bottom:0.4rem;">
+                    Rôle
+                </label>
+                <select name="role"
+                        style="width:100%;padding:0.65rem 0.9rem;
+                               border:1.5px solid #e2e8f0;border-radius:8px;
+                               font-size:0.95rem;background:white;">
+                    <option value="guest">Invité</option>
+                    <option value="student">Étudiant</option>
+                    <option value="staff">Personnel</option>
+                    <option value="admin">Administrateur</option>
+                </select>
+            </div>
+
+            <div style="display:flex;gap:0.75rem;">
+                <button type="submit" class="btn btn-primary">
+                    Créer le compte
+                </button>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-ghost">
+                    Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

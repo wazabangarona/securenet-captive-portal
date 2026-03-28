@@ -1,0 +1,134 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block tb_path %}dashboard{% endblock %}
+
+{% block content %}
+
+<div class="stats-grid">
+  <div class="stat-card green">
+    <div class="stat-label">Sessions actives</div>
+    <div class="stat-value">{{ active_sessions }}</div>
+    <div class="stat-sub">utilisateurs connectés</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">Utilisateurs</div>
+    <div class="stat-value">{{ total_users }}</div>
+    <div class="stat-sub">comptes enregistrés</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">Échecs auth</div>
+    <div class="stat-value">{{ failed_logins }}</div>
+    <div class="stat-sub">dernières 24h</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">Total sessions</div>
+    <div class="stat-value">{{ total_sessions }}</div>
+    <div class="stat-sub">depuis le début</div>
+  </div>
+</div>
+
+<div class="two-col" style="margin-bottom:14px;">
+
+  <!-- Log temps réel -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Log temps réel</span>
+      <span class="panel-badge badge-live">LIVE</span>
+    </div>
+    <div class="log-stream" id="log-stream">
+      {% for log in recent_logs %}
+      <div class="log-entry">
+        <span class="log-time">{{ log.timestamp.strftime('%H:%M:%S') }}</span>
+        {% if log.action == 'login_success' %}
+          <span class="log-type log-ok">[AUTH_OK]</span>
+        {% elif log.action == 'login_failed' %}
+          <span class="log-type log-fail">[AUTH_FAIL]</span>
+        {% elif log.action == 'logout' %}
+          <span class="log-type log-info">[LOGOUT]</span>
+        {% else %}
+          <span class="log-type log-warn">[{{ log.action | upper }}]</span>
+        {% endif %}
+        <span class="log-body">{{ log.ip_address }}{% if log.details %} · {{ log.details[:30] }}{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Sessions actives -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Sessions actives</span>
+      <span class="panel-badge badge-live">{{ active_sessions }} EN LIGNE</span>
+    </div>
+    {% if active_list %}
+    <table class="cyber-table">
+      <thead>
+        <tr><th>Utilisateur</th><th>IP</th><th>Depuis</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+      {% for s in active_list %}
+        <tr>
+          <td>
+            <span class="status">
+              <span class="status-dot green pulse"></span>
+              {{ s.user.username }}
+            </span>
+          </td>
+          <td style="color:var(--blue);font-size:10px;">{{ s.ip_address }}</td>
+          <td style="color:var(--muted);font-size:10px;">{{ s.connected_at.strftime('%H:%M') }}</td>
+          <td>
+            <a href="{{ url_for('admin.kick_session', session_id=s.id) }}"
+               class="btn-cyber btn-red"
+               style="font-size:9px;padding:4px 10px;"
+               onclick="return confirm('Déconnecter ?')">KICK</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:20px;text-align:center;color:var(--muted);font-size:11px;">
+      Aucune session active
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Derniers logs -->
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">Activité récente</span>
+    <a href="{{ url_for('admin.logs') }}" class="btn-cyber btn-ghost"
+       style="font-size:9px;padding:3px 10px;">VOIR TOUT</a>
+  </div>
+  <table class="cyber-table">
+    <thead>
+      <tr><th>Timestamp</th><th>Événement</th><th>IP Source</th><th>Détails</th></tr>
+    </thead>
+    <tbody>
+    {% for log in recent_logs %}
+      <tr>
+        <td style="color:var(--muted);font-size:10px;white-space:nowrap;">
+          {{ log.timestamp.strftime('%d/%m %H:%M:%S') }}
+        </td>
+        <td>
+          {% if log.action == 'login_success' %}
+            <span class="tag" style="background:rgba(0,255,136,.12);color:var(--green);border:1px solid rgba(0,255,136,.3);">AUTH_OK</span>
+          {% elif log.action == 'login_failed' %}
+            <span class="tag" style="background:rgba(255,59,92,.12);color:var(--red);border:1px solid rgba(255,59,92,.3);">AUTH_FAIL</span>
+          {% elif log.action == 'logout' %}
+            <span class="tag" style="background:rgba(0,170,255,.12);color:var(--blue);border:1px solid rgba(0,170,255,.3);">LOGOUT</span>
+          {% else %}
+            <span class="tag tag-guest">{{ log.action | upper }}</span>
+          {% endif %}
+        </td>
+        <td style="color:var(--blue);font-size:10px;">{{ log.ip_address }}</td>
+        <td style="color:var(--muted);font-size:10px;">{{ log.details or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

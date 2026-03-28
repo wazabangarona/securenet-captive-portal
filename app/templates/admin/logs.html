@@ -1,0 +1,67 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Logs{% endblock %}
+{% block page_title %}Logs de connexion{% endblock %}
+
+{% block content %}
+
+<!-- Filtre -->
+<div class="section" style="margin-bottom:1rem;">
+    <div style="padding:1rem 1.5rem;">
+        <form method="GET" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+            <select name="action" style="padding:0.5rem 0.75rem;border:1px solid var(--border);
+                    border-radius:6px;font-size:0.875rem;background:white;">
+                <option value="">Toutes les actions</option>
+                <option value="login_success"  {{ 'selected' if filter_action=='login_success' }}>Connexions</option>
+                <option value="login_failed"   {{ 'selected' if filter_action=='login_failed'  }}>Échecs</option>
+                <option value="logout"         {{ 'selected' if filter_action=='logout'        }}>Déconnexions</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Filtrer</button>
+            <a href="{{ url_for('admin.logs') }}" class="btn btn-ghost">Réinitialiser</a>
+            <span style="margin-left:auto;color:var(--muted);font-size:0.85rem;">
+                {{ total }} entrée{{ 's' if total > 1 }}
+            </span>
+        </form>
+    </div>
+</div>
+
+<div class="section">
+    <table>
+        <thead>
+            <tr>
+                <th>Date / Heure</th>
+                <th>Action</th>
+                <th>Adresse IP</th>
+                <th>Détails</th>
+                <th>User-Agent</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for log in logs %}
+            <tr>
+                <td style="font-size:0.82rem;color:var(--muted);white-space:nowrap;">
+                    {{ log.timestamp.strftime('%d/%m/%Y %H:%M:%S') }}
+                </td>
+                <td>
+                    {% if log.action == 'login_success' %}
+                        <span class="badge badge-success">✓ Connexion</span>
+                    {% elif log.action == 'login_failed' %}
+                        <span class="badge badge-danger">✗ Échec</span>
+                    {% elif log.action == 'logout' %}
+                        <span class="badge badge-info">↩ Déconnexion</span>
+                    {% else %}
+                        <span class="badge badge-info">{{ log.action }}</span>
+                    {% endif %}
+                </td>
+                <td><code style="font-size:0.82rem;">{{ log.ip_address }}</code></td>
+                <td style="color:var(--muted);font-size:0.85rem;">{{ log.details or '—' }}</td>
+                <td style="color:var(--muted);font-size:0.75rem;max-width:200px;
+                           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                    {{ log.user_agent or '—' }}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

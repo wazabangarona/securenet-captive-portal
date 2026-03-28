@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin{% endblock %} — SecureNet</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
+</head>
+<body>
+<div class="admin-shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sid-header">
+      <div class="sid-logo">SecureNet</div>
+      <div class="sid-sub">Captive Portal System</div>
+      <div class="sid-online">
+        <div class="online-dot pulse"></div>
+        Système opérationnel
+      </div>
+    </div>
+
+    <nav class="nav-section">
+      <div class="nav-label">Navigation</div>
+      <a href="{{ url_for('admin.dashboard') }}"
+         class="nav-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+        <span class="nav-icon">⬡</span> Dashboard
+      </a>
+      <a href="{{ url_for('admin.users') }}"
+         class="nav-item {% if request.endpoint == 'admin.users' %}active{% endif %}">
+        <span class="nav-icon">◈</span> Utilisateurs
+      </a>
+      <a href="{{ url_for('admin.sessions') }}"
+         class="nav-item {% if request.endpoint == 'admin.sessions' %}active{% endif %}">
+        <span class="nav-icon">◎</span> Sessions
+      </a>
+      <a href="{{ url_for('admin.logs') }}"
+         class="nav-item {% if request.endpoint == 'admin.logs' %}active{% endif %}">
+        <span class="nav-icon">≡</span> Logs système
+      </a>
+    </nav>
+
+    <div class="sid-alerts">
+      <div class="alert-title">⚠ Alertes actives</div>
+      <div class="alert-row">
+        <span>Brute force</span>
+        <span class="alert-val">{{ brute_force_count | default(0) }}</span>
+      </div>
+      <div class="alert-row">
+        <span>Sessions suspectes</span>
+        <span class="alert-val zero">0</span>
+      </div>
+      <div class="alert-row">
+        <span>MAC bloqués</span>
+        <span class="alert-val zero">0</span>
+      </div>
+    </div>
+
+    <div class="sid-footer">
+      <div class="sid-footer-label">Connecté en tant que</div>
+      <div class="sid-user">{{ session.get('username') }}</div>
+      <div class="sid-uptime" id="uptime-sid">Uptime: --:--:--</div>
+      <a href="{{ url_for('auth.logout') }}" class="sid-logout">
+        ⏻ Déconnexion
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-area">
+    <div class="topbar">
+      <div class="tb-prompt">
+        <span class="host">admin@securenet</span>
+        <span>:</span>
+        <span class="path">~/{% block tb_path %}dashboard{% endblock %}</span>
+        <span>$</span>
+        <span class="cursor">_</span>
+      </div>
+      <div class="tb-chips">
+        <div class="chip ok"><div class="chip-dot"></div>MySQL</div>
+        <div class="chip ok"><div class="chip-dot"></div>RADIUS</div>
+        <div class="chip ok"><div class="chip-dot"></div>Flask</div>
+        <div class="chip" id="clock-chip">--:--:--</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+const _start = Date.now();
+function _pad(n){ return String(n).padStart(2,'0'); }
+function _tick(){
+  const d = new Date();
+  const t = _pad(d.getHours())+':'+_pad(d.getMinutes())+':'+_pad(d.getSeconds());
+  const el = document.getElementById('clock-chip');
+  if(el) el.textContent = t;
+  const up = Math.floor((Date.now()-_start)/1000);
+  const h=Math.floor(up/3600), m=Math.floor((up%3600)/60), s=up%60;
+  const el2 = document.getElementById('uptime-sid');
+  if(el2) el2.textContent = 'Uptime: '+_pad(h)+':'+_pad(m)+':'+_pad(s);
+}
+setInterval(_tick, 1000); _tick();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

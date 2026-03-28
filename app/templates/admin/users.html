@@ -1,0 +1,53 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Utilisateurs{% endblock %}
+{% block page_title %}Gestion des utilisateurs{% endblock %}
+
+{% block content %}
+
+<div class="section">
+    <div class="section-header">
+        <h3>👥 Tous les utilisateurs</h3>
+        <a href="{{ url_for('admin.create_user') }}" class="btn btn-primary">
+            + Nouvel utilisateur
+        </a>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Identifiant</th>
+                <th>Nom complet</th>
+                <th>Rôle</th>
+                <th>Statut</th>
+                <th>Dernière connexion</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for u in users %}
+            <tr>
+                <td><strong>{{ u.username }}</strong></td>
+                <td>{{ u.full_name or '—' }}</td>
+                <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+                <td>
+                    {% if u.is_active %}
+                        <span class="dot dot-green"></span>Actif
+                    {% else %}
+                        <span class="dot dot-red"></span>Désactivé
+                    {% endif %}
+                </td>
+                <td style="color:var(--muted);font-size:0.85rem;">
+                    {{ u.last_login.strftime('%d/%m/%Y %H:%M') if u.last_login else 'Jamais' }}
+                </td>
+                <td style="display:flex;gap:6px;">
+                    <a href="{{ url_for('admin.toggle_user', user_id=u.id) }}"
+                       class="btn {{ 'btn-danger' if u.is_active else 'btn-primary' }}">
+                       {{ 'Désactiver' if u.is_active else 'Activer' }}
+                    </a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
