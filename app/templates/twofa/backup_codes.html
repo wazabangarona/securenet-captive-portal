@@ -1,0 +1,107 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Codes de récupération{% endblock %}
+{% block tb_path %}2fa/backup-codes{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">✓</span>
+            2FA activée avec succès
+        </div>
+        <div class="page-subtitle">Sauvegardez vos codes de récupération</div>
+    </div>
+</div>
+
+<div class="cyber-alert success">
+    L'authentification à deux facteurs est maintenant active sur votre compte.
+</div>
+
+<div class="cyber-alert error">
+    <strong>Sauvegardez ces codes MAINTENANT</strong> · Ils ne s'afficheront plus jamais.
+    Chaque code est utilisable UNE SEULE fois en cas de perte de votre téléphone.
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Codes de récupération à usage unique</span>
+        <div style="display:flex;gap:8px;">
+            <button onclick="copyAllCodes()" class="btn-cyber btn-ghost" style="font-size:9px;padding:5px 10px;">
+                📋 Copier
+            </button>
+            <button onclick="downloadCodes()" class="btn-cyber btn-accent" style="font-size:9px;padding:5px 10px;">
+                ⇩ Télécharger
+            </button>
+            <button onclick="window.print()" class="btn-cyber btn-ghost" style="font-size:9px;padding:5px 10px;">
+                🖨 Imprimer
+            </button>
+        </div>
+    </div>
+
+    <div style="padding:24px;">
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;" id="codes-grid">
+        {% for code in codes %}
+            <div style="background:var(--bg);border:1px solid var(--border);
+                        border-radius:5px;padding:12px 16px;
+                        font-family:monospace;font-size:16px;
+                        color:var(--accent);letter-spacing:3px;
+                        text-align:center;font-weight:600;">
+                {{ code[:4] }}-{{ code[4:] }}
+            </div>
+        {% endfor %}
+        </div>
+    </div>
+
+    <div style="padding:16px 24px;background:var(--bg);border-top:1px solid var(--border);">
+        <div style="font-size:10px;color:var(--muted);line-height:1.7;">
+            <strong style="color:var(--text);">Recommandations de stockage sécurisé :</strong><br>
+            • Gestionnaire de mots de passe (1Password, Bitwarden, KeePass)<br>
+            • Coffre-fort physique pour version imprimée<br>
+            • <strong style="color:var(--danger);">NE PAS</strong> stocker dans un email, drive cloud non chiffré, ou notes du téléphone
+        </div>
+    </div>
+</div>
+
+<div style="display:flex;gap:10px;margin-top:20px;">
+    <a href="{{ url_for('twofa.status') }}" class="btn-cyber btn-accent">
+        J'ai sauvegardé mes codes →
+    </a>
+</div>
+
+<script>
+const codes = {{ codes | tojson }};
+const codesFormatted = codes.map(c => c.slice(0,4) + '-' + c.slice(4)).join('\n');
+
+function copyAllCodes() {
+    navigator.clipboard.writeText(codesFormatted);
+    alert('Codes copiés dans le presse-papiers !');
+}
+
+function downloadCodes() {
+    const content = `═══════════════════════════════════════════
+   SecureNet — Codes de récupération 2FA
+═══════════════════════════════════════════
+Utilisateur : {{ user.username }}
+Date        : ${new Date().toISOString().slice(0,19)}
+───────────────────────────────────────────
+
+${codesFormatted}
+
+───────────────────────────────────────────
+INSTRUCTIONS:
+- Chaque code est à usage UNIQUE
+- À utiliser si vous perdez votre téléphone
+- Conservez ce fichier en lieu sûr
+═══════════════════════════════════════════`;
+    const blob = new Blob([content], {type: 'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'securenet-backup-codes-{{ user.username }}.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+</script>
+
+{% endblock %}

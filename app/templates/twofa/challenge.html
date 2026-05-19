@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureNet — Authentification 2FA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
+</head>
+<body data-theme="matrix">
+
+<div class="login-shell">
+    <div class="scanline"></div>
+
+    <div style="position:absolute;top:20px;right:20px;z-index:10;">
+        <div class="theme-switcher" style="margin:0;">
+            <button class="theme-btn active" data-theme="matrix">Matrix</button>
+            <button class="theme-btn" data-theme="neon">Neon</button>
+            <button class="theme-btn" data-theme="soc">SOC</button>
+        </div>
+    </div>
+
+    <div class="login-card slide-in" style="max-width:440px;">
+
+        <div class="login-header">
+            <div class="login-logo-icon glow-pulse">🔐</div>
+            <div class="login-logo">2FA Requise</div>
+            <div class="login-subtitle">Authentification à 2 facteurs</div>
+        </div>
+
+        <div class="login-body">
+
+            <div class="cyber-alert info">
+                <strong>{{ user.username }}</strong> · Code TOTP requis pour finaliser la connexion
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="cyber-alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('twofa.challenge') }}" id="totp-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="use_backup" value="0" id="use-backup">
+
+                <div class="form-group">
+                    <label class="form-label form-label-req">
+                        <span id="form-label-text">Code à 6 chiffres</span>
+                    </label>
+                    <input class="form-input"
+                           type="text" name="code"
+                           id="code-input"
+                           placeholder="000 000"
+                           maxlength="9"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           required autofocus
+                           style="text-align:center;font-size:24px;letter-spacing:8px;font-weight:600;">
+                    <div style="margin-top:8px;font-size:10px;color:var(--muted);text-align:center;letter-spacing:1px;" id="hint">
+                        Ouvrez votre application d'authentification
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-cyber btn-accent"
+                        style="width:100%;justify-content:center;padding:11px;font-size:11px;letter-spacing:2px;">
+                    VÉRIFIER →
+                </button>
+            </form>
+
+            <div style="text-align:center;margin-top:18px;">
+                <a href="#" onclick="toggleBackup(event)"
+                   style="font-size:10px;color:var(--muted);text-decoration:none;letter-spacing:1px;"
+                   id="toggle-link">
+                    ⚿ Utiliser un code de récupération
+                </a>
+            </div>
+
+            <div style="text-align:center;margin-top:10px;">
+                <a href="{{ url_for('auth.logout') }}"
+                   style="font-size:10px;color:var(--danger);text-decoration:none;letter-spacing:1px;">
+                    ← Annuler la connexion
+                </a>
+            </div>
+        </div>
+
+        <div class="login-footer">
+            Sécurité renforcée TOTP RFC 6238<br>
+            Le code change toutes les 30 secondes
+        </div>
+    </div>
+</div>
+
+<script>
+/* Theme switcher */
+(function(){
+    const saved = localStorage.getItem('securenet-theme') || 'matrix';
+    document.body.setAttribute('data-theme', saved);
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === saved);
+        btn.addEventListener('click', () => {
+            document.body.setAttribute('data-theme', btn.dataset.theme);
+            localStorage.setItem('securenet-theme', btn.dataset.theme);
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+})();
+
+/* Backup code toggle */
+let isBackup = false;
+function toggleBackup(e) {
+    e.preventDefault();
+    isBackup = !isBackup;
+    document.getElementById('use-backup').value = isBackup ? '1' : '0';
+    document.getElementById('form-label-text').textContent =
+        isBackup ? 'Code de récupération' : 'Code à 6 chiffres';
+    document.getElementById('hint').textContent =
+        isBackup ? 'Format XXXX-XXXX (codes générés lors de l\'activation)' :
+                   'Ouvrez votre application d\'authentification';
+    document.getElementById('code-input').placeholder =
+        isBackup ? 'XXXX-XXXX' : '000 000';
+    document.getElementById('code-input').maxLength = isBackup ? 9 : 7;
+    document.getElementById('toggle-link').textContent =
+        isBackup ? '← Utiliser un code TOTP' : '⚿ Utiliser un code de récupération';
+    document.getElementById('code-input').focus();
+}
+
+/* Auto-format du code */
+document.getElementById('code-input').addEventListener('input', e => {
+    if(isBackup) return;
+    let v = e.target.value.replace(/\D/g, '');
+    if(v.length > 3) v = v.slice(0,3) + ' ' + v.slice(3,6);
+    e.target.value = v;
+});
+</script>
+
+</body>
+</html>

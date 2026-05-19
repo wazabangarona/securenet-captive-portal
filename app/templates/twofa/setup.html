@@ -1,0 +1,109 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Activation 2FA{% endblock %}
+{% block tb_path %}2fa/setup{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./2fa --setup
+        </div>
+        <div class="page-subtitle">Activation de l'authentification à deux facteurs</div>
+    </div>
+    <a href="{{ url_for('twofa.status') }}" class="btn-cyber btn-ghost">
+        <span>←</span> Retour
+    </a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="cyber-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div class="grid-2">
+
+    <!-- Étape 1 : QR Code -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Étape 1 · Scannez le QR Code</span>
+            <span class="panel-badge badge-info">TOTP RFC 6238</span>
+        </div>
+        <div style="padding:24px;text-align:center;">
+
+            <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:20px;display:inline-block;margin-bottom:18px;">
+                <img src="{{ url_for('twofa.qr_image') }}"
+                     alt="QR Code 2FA"
+                     style="display:block;width:240px;height:240px;">
+            </div>
+
+            <div style="font-size:11px;color:var(--text-dim);margin-bottom:14px;line-height:1.7;">
+                Utilisez l'une de ces applications :<br>
+                <strong style="color:var(--accent);">Google Authenticator</strong> ·
+                <strong style="color:var(--accent);">Microsoft Authenticator</strong> ·
+                <strong style="color:var(--accent);">Authy</strong>
+            </div>
+
+            <details style="margin-top:14px;text-align:left;">
+                <summary style="cursor:pointer;font-size:10px;color:var(--muted);letter-spacing:1px;">
+                    SAISIE MANUELLE (si scan impossible)
+                </summary>
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:12px;margin-top:10px;">
+                    <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">CODE SECRET :</div>
+                    <code style="color:var(--accent);font-size:13px;letter-spacing:2px;word-break:break-all;">
+                        {{ secret }}
+                    </code>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <!-- Étape 2 : Vérification -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Étape 2 · Confirmez avec un code</span>
+            <span class="panel-badge badge-warn">REQUIS</span>
+        </div>
+        <div class="cyber-form">
+
+            <div style="margin-bottom:18px;font-size:11px;color:var(--text-dim);line-height:1.7;">
+                Saisissez le code à <strong style="color:var(--accent);">6 chiffres</strong>
+                affiché par votre application. Le code change toutes les 30 secondes.
+            </div>
+
+            <form method="POST" action="{{ url_for('twofa.verify_setup') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label class="form-label form-label-req">Code de confirmation</label>
+                    <input class="form-input"
+                           type="text" name="code"
+                           placeholder="000 000"
+                           maxlength="7"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           required autofocus
+                           style="text-align:center;font-size:20px;letter-spacing:6px;font-weight:600;">
+                </div>
+
+                <button type="submit" class="btn-cyber btn-accent"
+                        style="width:100%;justify-content:center;padding:11px;">
+                    <span>✓</span> Activer la 2FA
+                </button>
+            </form>
+
+            <div style="margin-top:18px;padding:12px;background:rgba(255,184,0,0.08);
+                        border:1px solid rgba(255,184,0,0.25);border-radius:5px;
+                        font-size:10px;color:var(--warn);line-height:1.6;">
+                <strong>⚠ Important</strong><br>
+                Une fois activée, la 2FA sera requise à chaque connexion. Conservez les codes
+                de secours qui vous seront fournis après activation.
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

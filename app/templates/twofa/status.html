@@ -1,0 +1,166 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}État 2FA{% endblock %}
+{% block tb_path %}2fa{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./2fa --status
+        </div>
+        <div class="page-subtitle">Gestion de l'authentification à deux facteurs</div>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="cyber-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div class="grid-2-1">
+
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">
+                Statut 2FA pour {{ user.username }}
+            </span>
+            {% if user.totp_enabled %}
+                <span class="panel-badge badge-live">● ACTIVÉE</span>
+            {% else %}
+                <span class="panel-badge badge-warn">DÉSACTIVÉE</span>
+            {% endif %}
+        </div>
+
+        <div style="padding:24px;">
+
+            {% if user.totp_enabled %}
+
+                <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;
+                            padding:16px;background:rgba(0,255,136,0.06);
+                            border:1px solid rgba(0,255,136,0.25);border-radius:6px;">
+                    <div style="font-size:24px;">🔐</div>
+                    <div>
+                        <div style="font-size:13px;color:var(--success);font-weight:600;">
+                            Votre compte est protégé par 2FA
+                        </div>
+                        <div style="font-size:10px;color:var(--text-dim);margin-top:4px;">
+                            {{ backup_count }} codes de récupération restants
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="font-size:11px;color:var(--accent);letter-spacing:2px;
+                           text-transform:uppercase;margin-bottom:14px;">
+                    ▸ Actions disponibles
+                </h3>
+
+                <details style="margin-bottom:14px;">
+                    <summary style="cursor:pointer;font-size:11px;color:var(--text);padding:10px 0;">
+                        🔄 Régénérer les codes de récupération
+                    </summary>
+                    <form method="POST" action="{{ url_for('twofa.regenerate_backups') }}"
+                          style="padding:14px;background:var(--bg);border-radius:5px;margin-top:8px;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label class="form-label">Code TOTP de confirmation</label>
+                        <input class="form-input" type="text" name="code"
+                               placeholder="000000" maxlength="6" required
+                               style="margin-bottom:10px;">
+                        <button class="btn-cyber btn-accent" type="submit"
+                                style="font-size:10px;padding:6px 14px;">
+                            Générer nouveaux codes
+                        </button>
+                    </form>
+                </details>
+
+                <details>
+                    <summary style="cursor:pointer;font-size:11px;color:var(--danger);padding:10px 0;">
+                        ⛔ Désactiver la 2FA
+                    </summary>
+                    <form method="POST" action="{{ url_for('twofa.disable') }}"
+                          style="padding:14px;background:var(--bg);border-radius:5px;margin-top:8px;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div style="font-size:10px;color:var(--warn);margin-bottom:10px;">
+                            ⚠ Votre compte sera moins sécurisé sans 2FA.
+                        </div>
+                        <label class="form-label">Code TOTP pour confirmer</label>
+                        <input class="form-input" type="text" name="code"
+                               placeholder="000000" maxlength="6" required
+                               style="margin-bottom:10px;">
+                        <button class="btn-cyber btn-danger" type="submit"
+                                style="font-size:10px;padding:6px 14px;"
+                                onclick="return confirm('Désactiver vraiment la 2FA ?')">
+                            Désactiver 2FA
+                        </button>
+                    </form>
+                </details>
+
+            {% else %}
+
+                <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;
+                            padding:16px;background:rgba(255,184,0,0.06);
+                            border:1px solid rgba(255,184,0,0.25);border-radius:6px;">
+                    <div style="font-size:24px;">⚠</div>
+                    <div>
+                        <div style="font-size:13px;color:var(--warn);font-weight:600;">
+                            La 2FA n'est pas activée
+                        </div>
+                        <div style="font-size:10px;color:var(--text-dim);margin-top:4px;">
+                            Recommandé pour tous les comptes admin et staff
+                        </div>
+                    </div>
+                </div>
+
+                <div style="font-size:11px;color:var(--text-dim);line-height:1.7;margin-bottom:18px;">
+                    L'authentification à deux facteurs ajoute une couche de sécurité critique :
+                    même si votre mot de passe est compromis, un attaquant ne peut pas accéder
+                    à votre compte sans votre téléphone.
+                </div>
+
+                <a href="{{ url_for('twofa.setup') }}" class="btn-cyber btn-accent">
+                    <span>🔐</span> Activer la 2FA
+                </a>
+
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Panneau info -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Comment ça marche</span>
+        </div>
+        <div style="padding:18px;font-size:11px;line-height:1.8;color:var(--text-dim);">
+
+            <div style="margin-bottom:14px;">
+                <div style="color:var(--accent);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">
+                    ▸ Protocole TOTP
+                </div>
+                Time-based One-Time Password (RFC 6238) génère un code à 6 chiffres qui change toutes les 30 secondes.
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <div style="color:var(--accent);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">
+                    ▸ Applications compatibles
+                </div>
+                • Google Authenticator<br>
+                • Microsoft Authenticator<br>
+                • Authy<br>
+                • 1Password<br>
+                • Bitwarden
+            </div>
+
+            <div>
+                <div style="color:var(--accent);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">
+                    ▸ Sécurité
+                </div>
+                Secret 160 bits stocké chiffré. Codes générés localement sans communication serveur. Conforme NIST 800-63B niveau AAL2.
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
