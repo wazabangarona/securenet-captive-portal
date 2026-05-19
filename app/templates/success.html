@@ -6,64 +6,145 @@
     <title>SecureNet — Accès accordé</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
 </head>
-<body>
+<body data-theme="matrix">
+
 <div class="login-shell">
-  <div class="scanline"></div>
+    <div class="scanline"></div>
 
-  <div class="login-card" style="max-width:440px;">
-    <div class="login-header">
-      <div class="login-logo" style="color:var(--green);">Accès accordé</div>
-      <div class="login-subtitle">Session sécurisée établie</div>
+    <!-- Theme switcher -->
+    <div style="position:absolute;top:20px;right:20px;z-index:10;">
+        <div class="theme-switcher" style="margin:0;">
+            <button class="theme-btn active" data-theme="matrix">Matrix</button>
+            <button class="theme-btn" data-theme="neon">Neon</button>
+            <button class="theme-btn" data-theme="soc">SOC</button>
+        </div>
     </div>
 
-    <div class="login-body">
-      <div class="login-sys-info">
-        <div class="sys-row">
-          <span class="sys-key">UTILISATEUR</span>
-          <span class="sys-val">{{ username }}</span>
-        </div>
-        <div class="sys-row">
-          <span class="sys-key">PROFIL</span>
-          <span class="sys-val"><span class="tag tag-{{ role }}">{{ role | upper }}</span></span>
-        </div>
-        <div class="sys-row">
-          <span class="sys-key">STATUT</span>
-          <span class="sys-val" style="color:var(--green);">
-            <span class="pulse" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:4px;"></span>
-            SESSION ACTIVE
-          </span>
-        </div>
-        <div class="sys-row">
-          <span class="sys-key">DURÉE SESSION</span>
-          <span class="sys-val" id="session-timer">00:00:00</span>
-        </div>
-      </div>
+    <div class="login-card slide-in" style="max-width:460px;">
 
-      <div class="cyber-alert success">
-        ✓ Internet est maintenant accessible. Votre trafic est chiffré.
-      </div>
+        <div class="login-header">
+            <div class="login-logo-icon glow-pulse" style="background:rgba(0,255,136,0.15);">✓</div>
+            <div class="login-logo">Accès accordé</div>
+            <div class="login-subtitle">Session sécurisée établie</div>
+        </div>
 
-      <a href="{{ url_for('auth.logout') }}"
-         class="btn-cyber btn-red"
-         style="width:100%;text-align:center;padding:10px;font-size:11px;letter-spacing:2px;display:block;">
-        ⏻ TERMINER LA SESSION
-      </a>
+        <div class="login-body">
+
+            <div class="cyber-alert success" style="margin-bottom:20px;">
+                Internet accessible · Trafic chiffré et tunneled
+            </div>
+
+            <div class="login-sys-info">
+                <div class="sys-row">
+                    <span class="sys-key">UTILISATEUR</span>
+                    <span class="sys-val">{{ username }}</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">PROFIL</span>
+                    <span class="sys-val"><span class="tag tag-{{ role }}">{{ role | upper }}</span></span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">STATUT</span>
+                    <span class="sys-val" style="display:flex;align-items:center;gap:6px;">
+                        <span class="online-dot pulse"></span>SESSION ACTIVE
+                    </span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">DURÉE SESSION</span>
+                    <span class="sys-val" id="session-timer">00:00:00</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">EXPIRE DANS</span>
+                    <span class="sys-val" id="expire-timer" style="color:var(--warn);">--:--:--</span>
+                </div>
+            </div>
+
+            <!-- Stats utilisation -->
+            <div class="panel" style="margin-bottom:16px;">
+                <div class="panel-header" style="padding:8px 14px;">
+                    <span class="panel-title" style="font-size:9px;">Utilisation session</span>
+                </div>
+                <div style="padding:12px 14px;">
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:5px;">
+                        <span>Données téléchargées</span>
+                        <span style="color:var(--accent);" id="bytes-in">0 KB</span>
+                    </div>
+                    <div style="height:4px;background:var(--bg);border-radius:2px;overflow:hidden;margin-bottom:10px;">
+                        <div id="bar-in" style="height:100%;width:0%;background:var(--accent);transition:width 0.5s;"></div>
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:5px;">
+                        <span>Données envoyées</span>
+                        <span style="color:var(--info);" id="bytes-out">0 KB</span>
+                    </div>
+                    <div style="height:4px;background:var(--bg);border-radius:2px;overflow:hidden;">
+                        <div id="bar-out" style="height:100%;width:0%;background:var(--info);transition:width 0.5s;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <a href="{{ url_for('auth.logout') }}"
+               class="btn-cyber btn-danger"
+               style="width:100%;justify-content:center;padding:11px;font-size:11px;letter-spacing:2px;display:flex;">
+                <span>⏻</span> TERMINER LA SESSION
+            </a>
+        </div>
+
+        <div class="login-footer">
+            Session sous surveillance · Déconnexion auto après 1h d'inactivité<br>
+            Toutes les connexions sont enregistrées (conformité RGPD)
+        </div>
     </div>
-
-    <div class="login-footer">
-      Session surveillée · Déconnexion automatique après inactivité
-    </div>
-  </div>
 </div>
 
 <script>
-const t0 = Date.now();
+/* Theme switcher */
+(function(){
+    const saved = localStorage.getItem('securenet-theme') || 'matrix';
+    document.body.setAttribute('data-theme', saved);
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === saved);
+        btn.addEventListener('click', () => {
+            const theme = btn.dataset.theme;
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('securenet-theme', theme);
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+})();
+
 function pad(n){ return String(n).padStart(2,'0'); }
-setInterval(()=>{
-  const s = Math.floor((Date.now()-t0)/1000);
-  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
-  document.getElementById('session-timer').textContent = pad(h)+':'+pad(m)+':'+pad(ss);
+
+/* Compteur de session */
+const t0 = Date.now();
+const sessionMax = 3600 * 1000; // 1 heure
+
+setInterval(() => {
+    const elapsed = Date.now() - t0;
+    const s = Math.floor(elapsed/1000);
+    const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+    document.getElementById('session-timer').textContent = pad(h)+':'+pad(m)+':'+pad(ss);
+
+    const remaining = Math.max(0, sessionMax - elapsed);
+    const rs = Math.floor(remaining/1000);
+    const rh = Math.floor(rs/3600), rm = Math.floor((rs%3600)/60), rss = rs%60;
+    document.getElementById('expire-timer').textContent = pad(rh)+':'+pad(rm)+':'+pad(rss);
 }, 1000);
+
+/* Stats utilisation simulées */
+let bytesIn = 0, bytesOut = 0;
+const maxIn = 50000, maxOut = 10000;
+setInterval(() => {
+    bytesIn  = Math.min(maxIn,  bytesIn  + Math.random()*1500);
+    bytesOut = Math.min(maxOut, bytesOut + Math.random()*400);
+    const fmt = b => b > 1000 ? (b/1000).toFixed(1)+' MB' : Math.round(b)+' KB';
+    document.getElementById('bytes-in').textContent  = fmt(bytesIn);
+    document.getElementById('bytes-out').textContent = fmt(bytesOut);
+    document.getElementById('bar-in').style.width  = (bytesIn/maxIn*100)+'%';
+    document.getElementById('bar-out').style.width = (bytesOut/maxOut*100)+'%';
+}, 1500);
 </script>
+
 </body>
 </html>

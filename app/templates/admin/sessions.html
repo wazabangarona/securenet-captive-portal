@@ -1,40 +1,92 @@
 {% extends "admin/base_admin.html" %}
 {% block title %}Sessions{% endblock %}
-{% block page_title %}Historique des sessions{% endblock %}
+{% block tb_path %}sessions{% endblock %}
 
 {% block content %}
-<div class="section">
-    <div class="section-header">
-        <h3>🔗 Sessions (50 dernières)</h3>
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./sessions --all
+        </div>
+        <div class="page-subtitle">{{ sessions | length }} sessions enregistrées · {{ active_count }} actives</div>
     </div>
-    <table>
+    <div class="tb-chips">
+        <div class="chip ok"><div class="chip-dot pulse"></div>{{ active_count }} EN LIGNE</div>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="cyber-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Filtres -->
+<div class="filter-bar">
+    <span style="font-size:10px;color:var(--muted);letter-spacing:1px;">FILTRES:</span>
+    <input class="form-input" type="text" id="filter-search" placeholder="User ou IP..." style="flex:1;max-width:280px;">
+    <select class="form-select" id="filter-status">
+        <option value="">Toutes</option>
+        <option value="active">Actives</option>
+        <option value="closed">Terminées</option>
+    </select>
+    <span style="margin-left:auto;font-size:10px;color:var(--muted);" id="filter-count">{{ sessions | length }} résultats</span>
+</div>
+
+<!-- Tableau -->
+<div class="panel">
+    <table class="cyber-table" id="sessions-table">
         <thead>
             <tr>
+                <th>#</th>
                 <th>Utilisateur</th>
-                <th>IP</th>
+                <th>IP Source</th>
                 <th>Connexion</th>
+                <th>Déconnexion</th>
                 <th>Durée</th>
                 <th>Statut</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
         {% for s in sessions %}
-            <tr>
-                <td><strong>{{ s.user.username }}</strong>
-                    <span class="badge badge-{{ s.user.role }}">{{ s.user.role }}</span>
+            <tr data-status="{{ 'active' if s.is_active else 'closed' }}">
+                <td style="color:var(--muted);font-size:10px;">#{{ s.id }}</td>
+                <td>
+                    <strong style="color:var(--text);">{{ s.user.username }}</strong>
+                    <span class="tag tag-{{ s.user.role }}" style="margin-left:6px;">{{ s.user.role }}</span>
                 </td>
-                <td><code>{{ s.ip_address }}</code></td>
-                <td style="font-size:0.85rem;color:var(--muted);">
-                    {{ s.connected_at.strftime('%d/%m/%Y %H:%M') }}
+                <td><code style="color:var(--info);font-size:10px;">{{ s.ip_address }}</code></td>
+                <td style="color:var(--text-dim);font-size:10px;white-space:nowrap;">
+                    {{ s.connected_at.strftime('%d/%m %H:%M:%S') }}
                 </td>
-                <td style="font-size:0.85rem;">{{ s.duration_str() }}</td>
+                <td style="color:var(--muted);font-size:10px;white-space:nowrap;">
+                    {% if s.disconnected_at %}{{ s.disconnected_at.strftime('%d/%m %H:%M:%S') }}{% else %}—{% endif %}
+                </td>
+                <td style="font-size:11px;">{{ s.duration_str() }}</td>
                 <td>
                     {% if s.is_active %}
-                        <span class="badge badge-success">
-                            <span class="dot dot-green"></span>Active
+                        <span class="status">
+                            <span class="status-dot success pulse"></span>
+                            <span style="color:var(--success);">ACTIVE</span>
                         </span>
                     {% else %}
-                        <span class="badge badge-info">Terminée</span>
+                        <span class="status">
+                            <span class="status-dot"></span>
+                            <span style="color:var(--muted);">CLOSED</span>
+                        </span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if s.is_active %}
+                    <a href="{{ url_for('admin.kick_session', session_id=s.id) }}"
+                       class="btn-cyber btn-danger"
+                       style="font-size:9px;padding:4px 10px;"
+                       onclick="return confirm('Forcer la déconnexion ?')">KICK</a>
+                    {% else %}
+                    <span style="font-size:9px;color:var(--muted);">—</span>
                     {% endif %}
                 </td>
             </tr>
@@ -42,4 +94,30 @@
         </tbody>
     </table>
 </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const search = document.getElementById('filter-search');
+const stat   = document.getElementById('filter-status');
+const rows   = document.querySelectorAll('#sessions-table tbody tr');
+const cnt    = document.getElementById('filter-count');
+
+function apply() {
+    const q = search.value.toLowerCase();
+    const s = stat.value;
+    let v = 0;
+    rows.forEach(row => {
+        const matchQ = !q || row.textContent.toLowerCase().includes(q);
+        const matchS = !s || row.dataset.status === s;
+        const ok = matchQ && matchS;
+        row.style.display = ok ? '' : 'none';
+        if(ok) v++;
+    });
+    cnt.textContent = v + ' résultat' + (v>1?'s':'');
+}
+search.addEventListener('input', apply);
+stat.addEventListener('change', apply);
+</script>
 {% endblock %}

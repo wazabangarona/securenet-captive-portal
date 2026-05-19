@@ -1,21 +1,81 @@
 {% extends "admin/base_admin.html" %}
 {% block title %}Utilisateurs{% endblock %}
-{% block page_title %}Gestion des utilisateurs{% endblock %}
+{% block tb_path %}users{% endblock %}
 
 {% block content %}
 
-<div class="section">
-    <div class="section-header">
-        <h3>👥 Tous les utilisateurs</h3>
-        <a href="{{ url_for('admin.create_user') }}" class="btn btn-primary">
-            + Nouvel utilisateur
-        </a>
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./users --list
+        </div>
+        <div class="page-subtitle">{{ users | length }} comptes enregistrés · Gestion CRUD</div>
     </div>
-    <table>
+    <a href="{{ url_for('admin.create_user') }}" class="btn-cyber btn-accent">
+        <span>+</span> Nouvel utilisateur
+    </a>
+</div>
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="cyber-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Stats utilisateurs -->
+<div class="stats-grid" style="grid-template-columns:repeat(5,1fr);">
+    <div class="stat-card">
+        <div class="stat-label">Total</div>
+        <div class="stat-value">{{ users | length }}</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-label">Actifs</div>
+        <div class="stat-value">{{ users | selectattr('is_active') | list | length }}</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-label">Désactivés</div>
+        <div class="stat-value">{{ users | rejectattr('is_active') | list | length }}</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-label">Étudiants</div>
+        <div class="stat-value">{{ users | selectattr('role','equalto','student') | list | length }}</div>
+    </div>
+    <div class="stat-card warn">
+        <div class="stat-label">Personnel</div>
+        <div class="stat-value">{{ users | selectattr('role','equalto','staff') | list | length }}</div>
+    </div>
+</div>
+
+<!-- Filtre -->
+<div class="filter-bar">
+    <span style="font-size:10px;color:var(--muted);letter-spacing:1px;">FILTRES:</span>
+    <input class="form-input" type="text" id="filter-search" placeholder="Recherche..." style="flex:1;max-width:280px;">
+    <select class="form-select" id="filter-role">
+        <option value="">Tous les rôles</option>
+        <option value="admin">Admin</option>
+        <option value="staff">Personnel</option>
+        <option value="student">Étudiant</option>
+        <option value="guest">Invité</option>
+    </select>
+    <select class="form-select" id="filter-status">
+        <option value="">Tous statuts</option>
+        <option value="active">Actifs</option>
+        <option value="inactive">Désactivés</option>
+    </select>
+    <span style="margin-left:auto;font-size:10px;color:var(--muted);" id="filter-count">{{ users | length }} résultats</span>
+</div>
+
+<!-- Tableau utilisateurs -->
+<div class="panel">
+    <table class="cyber-table" id="users-table">
         <thead>
             <tr>
+                <th>ID</th>
                 <th>Identifiant</th>
                 <th>Nom complet</th>
+                <th>Email</th>
                 <th>Rôle</th>
                 <th>Statut</th>
                 <th>Dernière connexion</th>
@@ -24,23 +84,35 @@
         </thead>
         <tbody>
         {% for u in users %}
-            <tr>
-                <td><strong>{{ u.username }}</strong></td>
-                <td>{{ u.full_name or '—' }}</td>
-                <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+            <tr data-username="{{ u.username }}" data-role="{{ u.role }}" data-status="{{ 'active' if u.is_active else 'inactive' }}">
+                <td style="color:var(--muted);font-size:10px;">#{{ u.id }}</td>
+                <td>
+                    <strong style="color:var(--text);">{{ u.username }}</strong>
+                </td>
+                <td style="color:var(--text-dim);">{{ u.full_name or '—' }}</td>
+                <td style="color:var(--text-dim);font-size:10px;">{{ u.email or '—' }}</td>
+                <td><span class="tag tag-{{ u.role }}">{{ u.role | upper }}</span></td>
                 <td>
                     {% if u.is_active %}
-                        <span class="dot dot-green"></span>Actif
+                        <span class="status">
+                            <span class="status-dot success"></span>
+                            <span style="color:var(--success);">Actif</span>
+                        </span>
                     {% else %}
-                        <span class="dot dot-red"></span>Désactivé
+                        <span class="status">
+                            <span class="status-dot danger"></span>
+                            <span style="color:var(--danger);">Désactivé</span>
+                        </span>
                     {% endif %}
                 </td>
-                <td style="color:var(--muted);font-size:0.85rem;">
-                    {{ u.last_login.strftime('%d/%m/%Y %H:%M') if u.last_login else 'Jamais' }}
+                <td style="color:var(--muted);font-size:10px;white-space:nowrap;">
+                    {{ u.last_login.strftime('%d/%m %H:%M') if u.last_login else 'Jamais' }}
                 </td>
-                <td style="display:flex;gap:6px;">
+                <td>
                     <a href="{{ url_for('admin.toggle_user', user_id=u.id) }}"
-                       class="btn {{ 'btn-danger' if u.is_active else 'btn-primary' }}">
+                       class="btn-cyber {{ 'btn-danger' if u.is_active else 'btn-accent' }}"
+                       style="font-size:9px;padding:4px 10px;"
+                       onclick="return confirm('{{ 'Désactiver' if u.is_active else 'Activer' }} {{ u.username }} ?')">
                        {{ 'Désactiver' if u.is_active else 'Activer' }}
                     </a>
                 </td>
@@ -50,4 +122,36 @@
     </table>
 </div>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+const search   = document.getElementById('filter-search');
+const roleSel  = document.getElementById('filter-role');
+const statSel  = document.getElementById('filter-status');
+const rows     = document.querySelectorAll('#users-table tbody tr');
+const countEl  = document.getElementById('filter-count');
+
+function applyFilters() {
+    const q = search.value.toLowerCase();
+    const r = roleSel.value;
+    const s = statSel.value;
+    let visible = 0;
+    rows.forEach(row => {
+        const u = row.dataset.username.toLowerCase();
+        const text = row.textContent.toLowerCase();
+        const matchQ = !q || u.includes(q) || text.includes(q);
+        const matchR = !r || row.dataset.role === r;
+        const matchS = !s || row.dataset.status === s;
+        const visible_row = matchQ && matchR && matchS;
+        row.style.display = visible_row ? '' : 'none';
+        if(visible_row) visible++;
+    });
+    countEl.textContent = visible + ' résultat' + (visible > 1 ? 's' : '');
+}
+
+search.addEventListener('input',  applyFilters);
+roleSel.addEventListener('change', applyFilters);
+statSel.addEventListener('change', applyFilters);
+</script>
 {% endblock %}

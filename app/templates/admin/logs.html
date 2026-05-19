@@ -1,67 +1,167 @@
 {% extends "admin/base_admin.html" %}
 {% block title %}Logs{% endblock %}
-{% block page_title %}Logs de connexion{% endblock %}
+{% block tb_path %}logs{% endblock %}
 
 {% block content %}
 
-<!-- Filtre -->
-<div class="section" style="margin-bottom:1rem;">
-    <div style="padding:1rem 1.5rem;">
-        <form method="GET" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
-            <select name="action" style="padding:0.5rem 0.75rem;border:1px solid var(--border);
-                    border-radius:6px;font-size:0.875rem;background:white;">
-                <option value="">Toutes les actions</option>
-                <option value="login_success"  {{ 'selected' if filter_action=='login_success' }}>Connexions</option>
-                <option value="login_failed"   {{ 'selected' if filter_action=='login_failed'  }}>Échecs</option>
-                <option value="logout"         {{ 'selected' if filter_action=='logout'        }}>Déconnexions</option>
-            </select>
-            <button type="submit" class="btn btn-primary">Filtrer</button>
-            <a href="{{ url_for('admin.logs') }}" class="btn btn-ghost">Réinitialiser</a>
-            <span style="margin-left:auto;color:var(--muted);font-size:0.85rem;">
-                {{ total }} entrée{{ 's' if total > 1 }}
-            </span>
-        </form>
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            tail -f /var/log/securenet.log
+        </div>
+        <div class="page-subtitle">{{ total }} événements · Surveillance complète des actions système</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <button class="btn-cyber btn-ghost" onclick="exportLogs()">
+            <span>⇩</span> Export CSV
+        </button>
+        <a href="{{ url_for('admin.logs') }}" class="btn-cyber btn-ghost">
+            <span>↻</span> Refresh
+        </a>
     </div>
 </div>
 
-<div class="section">
-    <table>
+<!-- Stats logs -->
+{% set count_success = logs | selectattr('action','equalto','login_success') | list | length %}
+{% set count_failed  = logs | selectattr('action','equalto','login_failed')  | list | length %}
+{% set count_logout  = logs | selectattr('action','equalto','logout')        | list | length %}
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total événements</div>
+        <div class="stat-value">{{ total }}</div>
+        <div class="stat-sub">300 derniers</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-label">Auth réussies</div>
+        <div class="stat-value">{{ count_success }}</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-label">Auth échouées</div>
+        <div class="stat-value">{{ count_failed }}</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-label">Déconnexions</div>
+        <div class="stat-value">{{ count_logout }}</div>
+    </div>
+</div>
+
+<!-- Filtres avancés -->
+<div class="filter-bar">
+    <span style="font-size:10px;color:var(--muted);letter-spacing:1px;">FILTRES:</span>
+
+    <form method="GET" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1;">
+        <select class="form-select" name="action">
+            <option value="">Tous les événements</option>
+            <option value="login_success" {{ 'selected' if filter_action=='login_success' }}>Connexions OK</option>
+            <option value="login_failed"  {{ 'selected' if filter_action=='login_failed'  }}>Échecs auth</option>
+            <option value="logout"        {{ 'selected' if filter_action=='logout'        }}>Déconnexions</option>
+        </select>
+        <input class="form-input" type="text" name="ip" placeholder="Filtre IP..."
+               value="{{ filter_ip }}" style="max-width:180px;">
+        <button type="submit" class="btn-cyber btn-accent">Appliquer</button>
+        <a href="{{ url_for('admin.logs') }}" class="btn-cyber btn-ghost">Reset</a>
+    </form>
+
+    <input class="form-input" type="text" id="quick-search"
+           placeholder="Recherche rapide..." style="max-width:200px;">
+
+    <span style="font-size:10px;color:var(--muted);" id="result-count">{{ total }} entrées</span>
+</div>
+
+<!-- Tableau logs -->
+<div class="panel">
+    <table class="cyber-table" id="logs-table">
         <thead>
             <tr>
-                <th>Date / Heure</th>
-                <th>Action</th>
-                <th>Adresse IP</th>
+                <th>#</th>
+                <th>Timestamp</th>
+                <th>Événement</th>
+                <th>IP Source</th>
                 <th>Détails</th>
                 <th>User-Agent</th>
             </tr>
         </thead>
         <tbody>
         {% for log in logs %}
-            <tr>
-                <td style="font-size:0.82rem;color:var(--muted);white-space:nowrap;">
-                    {{ log.timestamp.strftime('%d/%m/%Y %H:%M:%S') }}
+            <tr data-action="{{ log.action }}">
+                <td style="color:var(--muted);font-size:10px;">#{{ log.id }}</td>
+                <td style="color:var(--text-dim);font-size:10px;white-space:nowrap;">
+                    {{ log.timestamp.strftime('%d/%m %H:%M:%S') }}
                 </td>
                 <td>
                     {% if log.action == 'login_success' %}
-                        <span class="badge badge-success">✓ Connexion</span>
+                        <span class="tag" style="background:rgba(0,255,136,0.12);color:var(--success);border:1px solid rgba(0,255,136,0.3);">AUTH_OK</span>
                     {% elif log.action == 'login_failed' %}
-                        <span class="badge badge-danger">✗ Échec</span>
+                        <span class="tag" style="background:rgba(255,59,92,0.12);color:var(--danger);border:1px solid rgba(255,59,92,0.3);">AUTH_FAIL</span>
                     {% elif log.action == 'logout' %}
-                        <span class="badge badge-info">↩ Déconnexion</span>
+                        <span class="tag" style="background:rgba(0,170,255,0.12);color:var(--info);border:1px solid rgba(0,170,255,0.3);">LOGOUT</span>
                     {% else %}
-                        <span class="badge badge-info">{{ log.action }}</span>
+                        <span class="tag tag-guest">{{ log.action | upper }}</span>
                     {% endif %}
                 </td>
-                <td><code style="font-size:0.82rem;">{{ log.ip_address }}</code></td>
-                <td style="color:var(--muted);font-size:0.85rem;">{{ log.details or '—' }}</td>
-                <td style="color:var(--muted);font-size:0.75rem;max-width:200px;
-                           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <td><code style="color:var(--info);font-size:10px;">{{ log.ip_address }}</code></td>
+                <td style="color:var(--text-dim);font-size:10px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                    {{ log.details or '—' }}
+                </td>
+                <td style="color:var(--muted);font-size:9px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                     {{ log.user_agent or '—' }}
                 </td>
             </tr>
         {% endfor %}
         </tbody>
     </table>
+    {% if not logs %}
+    <div class="empty">
+        <span class="empty-icon">◌</span>
+        Aucun log correspondant aux filtres
+    </div>
+    {% endif %}
 </div>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+const qs = document.getElementById('quick-search');
+const rows = document.querySelectorAll('#logs-table tbody tr');
+const cnt  = document.getElementById('result-count');
+
+qs.addEventListener('input', () => {
+    const q = qs.value.toLowerCase();
+    let v = 0;
+    rows.forEach(r => {
+        const show = !q || r.textContent.toLowerCase().includes(q);
+        r.style.display = show ? '' : 'none';
+        if(show) v++;
+    });
+    cnt.textContent = v + ' entrée' + (v>1?'s':'');
+});
+
+/* Export CSV */
+function exportLogs() {
+    const headers = ['ID','Timestamp','Action','IP','Details'];
+    const data = [headers.join(',')];
+    rows.forEach(r => {
+        if(r.style.display === 'none') return;
+        const cells = r.querySelectorAll('td');
+        const line = [
+            cells[0].textContent.trim(),
+            cells[1].textContent.trim(),
+            cells[2].textContent.trim(),
+            cells[3].textContent.trim(),
+            '"' + cells[4].textContent.trim().replace(/"/g,'""') + '"',
+        ].join(',');
+        data.push(line);
+    });
+    const blob = new Blob([data.join('\n')], {type:'text/csv'});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = 'securenet-logs-' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+</script>
 {% endblock %}

@@ -6,80 +6,213 @@
     <title>SecureNet — Authentification requise</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
 </head>
-<body>
+<body data-theme="matrix">
+
 <div class="login-shell">
-  <div class="scanline"></div>
 
-  <div class="login-card">
-    <div class="login-header">
-      <div class="login-logo">SecureNet</div>
-      <div class="login-subtitle">Portail d'accès sécurisé — WiFi Campus</div>
+    <!-- Animations de fond -->
+    <div class="scanline"></div>
+
+    <!-- Particules de matrix (rain effect) -->
+    <canvas id="matrix-rain" style="position:absolute;inset:0;opacity:0.15;pointer-events:none;z-index:1;"></canvas>
+
+    <!-- Theme switcher en haut à droite -->
+    <div style="position:absolute;top:20px;right:20px;z-index:10;">
+        <div class="theme-switcher" style="margin:0;">
+            <button class="theme-btn active" data-theme="matrix">Matrix</button>
+            <button class="theme-btn" data-theme="neon">Neon</button>
+            <button class="theme-btn" data-theme="soc">SOC</button>
+        </div>
     </div>
 
-    <div class="login-body">
-
-      <!-- Infos système -->
-      <div class="login-sys-info">
-        <div class="sys-row">
-          <span class="sys-key">SYSTÈME</span>
-          <span class="sys-val">SECURENET v2.5</span>
+    <!-- Status système en haut à gauche -->
+    <div style="position:absolute;top:20px;left:20px;z-index:10;">
+        <div class="tb-chips">
+            <div class="chip ok"><div class="chip-dot pulse"></div>SYSTEM ONLINE</div>
+            <div class="chip" id="login-clock">--:--:--</div>
         </div>
-        <div class="sys-row">
-          <span class="sys-key">PROTOCOLE</span>
-          <span class="sys-val">RADIUS / EAP</span>
-        </div>
-        <div class="sys-row">
-          <span class="sys-key">CHIFFREMENT</span>
-          <span class="sys-val">TLS 1.3 / AES-256</span>
-        </div>
-        <div class="sys-row">
-          <span class="sys-key">STATUT</span>
-          <span class="sys-val">
-            <span class="pulse" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:4px;"></span>
-            OPÉRATIONNEL
-          </span>
-        </div>
-      </div>
-
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-          <div class="cyber-alert {{ category }}">
-            {% if category == 'error' %}⚠{% else %}✓{% endif %}
-            {{ message }}
-          </div>
-        {% endfor %}
-      {% endwith %}
-
-      <form method="POST" action="{{ url_for('auth.login') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <div class="form-group">
-          <label class="form-label">Identifiant</label>
-          <input class="form-input" type="text" name="username"
-                 placeholder="ex: etudiant01"
-                 autocomplete="username" required autofocus>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Mot de passe</label>
-          <input class="form-input" type="password" name="password"
-                 placeholder="••••••••••"
-                 autocomplete="current-password" required>
-        </div>
-
-        <button type="submit" class="btn-cyber btn-green"
-                style="width:100%;text-align:center;padding:10px;font-size:11px;letter-spacing:2px;">
-          AUTHENTIFICATION →
-        </button>
-      </form>
     </div>
 
-    <div class="login-footer">
-      Accès soumis à authentification RADIUS<br>
-      Toutes les connexions sont enregistrées et surveillées<br>
-      En vous connectant, vous acceptez les <a href="/cgu" style="color:var(--green)">conditions d'utilisation</a>
+    <!-- Carte de login -->
+    <div class="login-card slide-in">
+
+        <div class="login-header">
+            <div class="login-logo-icon glow-pulse">S</div>
+            <div class="login-logo">SecureNet</div>
+            <div class="login-subtitle">Portail d'accès sécurisé</div>
+        </div>
+
+        <div class="login-body">
+
+            <!-- Boot sequence -->
+            <div class="boot-seq" id="boot-seq">
+                <div class="boot-line">[<span class="ok">OK</span>] Initialisation noyau sécurité...</div>
+            </div>
+
+            <!-- Infos système -->
+            <div class="login-sys-info">
+                <div class="sys-row">
+                    <span class="sys-key">SYSTÈME</span>
+                    <span class="sys-val">SECURENET v2.5</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">PROTOCOLE</span>
+                    <span class="sys-val">RADIUS / EAP-PEAP</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">CHIFFREMENT</span>
+                    <span class="sys-val">TLS 1.3 · AES-256</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">SESSION ID</span>
+                    <span class="sys-val" id="session-id">--</span>
+                </div>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="cyber-alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.login') }}" id="login-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label class="form-label form-label-req">Identifiant</label>
+                    <input class="form-input" type="text" name="username"
+                           placeholder="ex: etudiant01"
+                           autocomplete="username" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label form-label-req">Mot de passe</label>
+                    <input class="form-input" type="password" name="password"
+                           placeholder="••••••••••••"
+                           autocomplete="current-password" required>
+                </div>
+
+                <button type="submit" class="btn-cyber btn-accent" id="submit-btn"
+                        style="width:100%;justify-content:center;padding:11px;font-size:11px;letter-spacing:2px;">
+                    <span id="submit-text">AUTHENTIFICATION</span>
+                    <span>→</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="login-footer">
+            Toutes les connexions sont enregistrées et auditées<br>
+            Accès soumis aux <a href="/cgu">conditions d'utilisation</a> · RGPD compliant
+        </div>
     </div>
-  </div>
+
 </div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   LOGIN — Animations & effets
+   ════════════════════════════════════════════════════════════ */
+
+/* ── Theme switcher ── */
+(function(){
+    const saved = localStorage.getItem('securenet-theme') || 'matrix';
+    document.body.setAttribute('data-theme', saved);
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === saved);
+        btn.addEventListener('click', () => {
+            const theme = btn.dataset.theme;
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('securenet-theme', theme);
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            initMatrixRain();  // redessine avec nouvelle couleur
+        });
+    });
+})();
+
+/* ── Horloge ── */
+function pad(n){ return String(n).padStart(2,'0'); }
+setInterval(() => {
+    const d = new Date();
+    const t = pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+    const el = document.getElementById('login-clock');
+    if(el) el.textContent = t;
+}, 1000);
+
+/* ── Session ID aléatoire ── */
+document.getElementById('session-id').textContent =
+    'SN-' + Math.random().toString(36).substring(2,8).toUpperCase();
+
+/* ── Boot sequence ── */
+const bootMessages = [
+    {t:80,   msg:'Initialisation noyau sécurité', s:'ok'},
+    {t:140,  msg:'Chargement modules RADIUS', s:'ok'},
+    {t:220,  msg:'Établissement canal TLS', s:'ok'},
+    {t:300,  msg:'Vérification certificats X.509', s:'ok'},
+    {t:380,  msg:'Connexion serveur MySQL', s:'ok'},
+    {t:460,  msg:'Activation pare-feu iptables', s:'ok'},
+    {t:540,  msg:'Système prêt · En attente d\'authentification', s:'ok'},
+];
+const bootEl = document.getElementById('boot-seq');
+bootEl.innerHTML = '';
+bootMessages.forEach((m, i) => {
+    setTimeout(() => {
+        const line = document.createElement('div');
+        line.className = 'boot-line fade-in';
+        line.innerHTML = `[<span class="${m.s}">${m.s.toUpperCase()}</span>] ${m.msg}...`;
+        bootEl.appendChild(line);
+        if(bootEl.children.length > 4) bootEl.removeChild(bootEl.firstChild);
+        bootEl.scrollTop = bootEl.scrollHeight;
+    }, m.t);
+});
+
+/* ── Form submission animation ── */
+document.getElementById('login-form').addEventListener('submit', () => {
+    const btn = document.getElementById('submit-btn');
+    const txt = document.getElementById('submit-text');
+    btn.disabled = true;
+    txt.textContent = 'AUTHENTIFICATION EN COURS';
+    btn.style.opacity = '0.7';
+
+    const line = document.createElement('div');
+    line.className = 'boot-line fade-in';
+    line.innerHTML = `[<span class="warn">PROC</span>] Envoi Access-Request au serveur RADIUS...`;
+    bootEl.appendChild(line);
+    if(bootEl.children.length > 4) bootEl.removeChild(bootEl.firstChild);
+});
+
+/* ── Matrix rain effect ── */
+let matrixCtx, matrixDrops = [];
+function initMatrixRain() {
+    const canvas = document.getElementById('matrix-rain');
+    if(!canvas) return;
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    matrixCtx = canvas.getContext('2d');
+    const fontSize = 14;
+    const cols = Math.floor(canvas.width / fontSize);
+    matrixDrops = Array(cols).fill(1);
+}
+function drawMatrix() {
+    if(!matrixCtx) return;
+    const canvas = document.getElementById('matrix-rain');
+    const color = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+    matrixCtx.fillStyle = 'rgba(10,14,26,0.06)';
+    matrixCtx.fillRect(0, 0, canvas.width, canvas.height);
+    matrixCtx.fillStyle = color;
+    matrixCtx.font = '14px JetBrains Mono';
+    const chars = '01░▒▓█│┤┬├─';
+    matrixDrops.forEach((y, i) => {
+        const text = chars[Math.floor(Math.random()*chars.length)];
+        matrixCtx.fillText(text, i*14, y*14);
+        if(y*14 > canvas.height && Math.random() > 0.975) matrixDrops[i] = 0;
+        matrixDrops[i]++;
+    });
+}
+initMatrixRain();
+window.addEventListener('resize', initMatrixRain);
+setInterval(drawMatrix, 50);
+</script>
+
 </body>
 </html>

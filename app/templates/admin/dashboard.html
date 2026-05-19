@@ -4,131 +4,585 @@
 
 {% block content %}
 
+<!-- En-tête de page -->
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./monitor --realtime
+        </div>
+        <div class="page-subtitle">Vue d'ensemble du système · Mise à jour automatique</div>
+    </div>
+    <div class="tb-chips">
+        <div class="chip ok"><div class="chip-dot pulse"></div>STREAMING</div>
+        <button class="btn-cyber btn-ghost" onclick="location.reload()" style="font-size:9px;padding:5px 12px;">
+            <span>↻</span> Refresh
+        </button>
+    </div>
+</div>
+
+<!-- 4 cartes de stats avec sparklines -->
 <div class="stats-grid">
-  <div class="stat-card green">
-    <div class="stat-label">Sessions actives</div>
-    <div class="stat-value">{{ active_sessions }}</div>
-    <div class="stat-sub">utilisateurs connectés</div>
-  </div>
-  <div class="stat-card blue">
-    <div class="stat-label">Utilisateurs</div>
-    <div class="stat-value">{{ total_users }}</div>
-    <div class="stat-sub">comptes enregistrés</div>
-  </div>
-  <div class="stat-card red">
-    <div class="stat-label">Échecs auth</div>
-    <div class="stat-value">{{ failed_logins }}</div>
-    <div class="stat-sub">dernières 24h</div>
-  </div>
-  <div class="stat-card amber">
-    <div class="stat-label">Total sessions</div>
-    <div class="stat-value">{{ total_sessions }}</div>
-    <div class="stat-sub">depuis le début</div>
-  </div>
+    <div class="stat-card success">
+        <div class="stat-head">
+            <span class="stat-label">Sessions actives</span>
+            <span class="stat-trend">● LIVE</span>
+        </div>
+        <div class="stat-value" id="kpi-active">{{ active_sessions }}</div>
+        <div class="stat-sub">utilisateurs connectés</div>
+        <div class="stat-spark"><canvas id="spark-active"></canvas></div>
+    </div>
+
+    <div class="stat-card info">
+        <div class="stat-head">
+            <span class="stat-label">Utilisateurs</span>
+            <span class="stat-trend">+{{ recent_users | default(0) }}</span>
+        </div>
+        <div class="stat-value">{{ total_users }}</div>
+        <div class="stat-sub">comptes enregistrés</div>
+        <div class="stat-spark"><canvas id="spark-users"></canvas></div>
+    </div>
+
+    <div class="stat-card danger">
+        <div class="stat-head">
+            <span class="stat-label">Échecs auth 24h</span>
+            <span class="stat-trend down">↑ {{ failed_logins }}</span>
+        </div>
+        <div class="stat-value" id="kpi-failed">{{ failed_logins }}</div>
+        <div class="stat-sub">tentatives bloquées</div>
+        <div class="stat-spark"><canvas id="spark-failed"></canvas></div>
+    </div>
+
+    <div class="stat-card warn">
+        <div class="stat-head">
+            <span class="stat-label">Total sessions</span>
+            <span class="stat-trend">cumul</span>
+        </div>
+        <div class="stat-value">{{ total_sessions }}</div>
+        <div class="stat-sub">depuis le début</div>
+        <div class="stat-spark"><canvas id="spark-total"></canvas></div>
+    </div>
 </div>
 
-<div class="two-col" style="margin-bottom:14px;">
+<!-- Première rangée : courbe + donut -->
+<div class="grid-2-1" style="margin-bottom:14px;">
 
-  <!-- Log temps réel -->
-  <div class="panel">
-    <div class="panel-header">
-      <span class="panel-title">Log temps réel</span>
-      <span class="panel-badge badge-live">LIVE</span>
+    <!-- Graphique courbe : activité dans le temps -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Activité réseau · 24 heures</span>
+            <span class="panel-badge badge-live">LIVE</span>
+        </div>
+        <div class="chart-box">
+            <div class="chart-canvas-wrap lg">
+                <canvas id="chart-activity"></canvas>
+            </div>
+        </div>
     </div>
-    <div class="log-stream" id="log-stream">
-      {% for log in recent_logs %}
-      <div class="log-entry">
-        <span class="log-time">{{ log.timestamp.strftime('%H:%M:%S') }}</span>
-        {% if log.action == 'login_success' %}
-          <span class="log-type log-ok">[AUTH_OK]</span>
-        {% elif log.action == 'login_failed' %}
-          <span class="log-type log-fail">[AUTH_FAIL]</span>
-        {% elif log.action == 'logout' %}
-          <span class="log-type log-info">[LOGOUT]</span>
-        {% else %}
-          <span class="log-type log-warn">[{{ log.action | upper }}]</span>
-        {% endif %}
-        <span class="log-body">{{ log.ip_address }}{% if log.details %} · {{ log.details[:30] }}{% endif %}</span>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
 
-  <!-- Sessions actives -->
-  <div class="panel">
-    <div class="panel-header">
-      <span class="panel-title">Sessions actives</span>
-      <span class="panel-badge badge-live">{{ active_sessions }} EN LIGNE</span>
+    <!-- Donut : répartition par rôle -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Répartition rôles</span>
+            <span class="panel-badge badge-info">{{ total_users }} TOTAL</span>
+        </div>
+        <div class="chart-box">
+            <div class="chart-canvas-wrap lg">
+                <canvas id="chart-roles"></canvas>
+            </div>
+        </div>
     </div>
-    {% if active_list %}
-    <table class="cyber-table">
-      <thead>
-        <tr><th>Utilisateur</th><th>IP</th><th>Depuis</th><th>Action</th></tr>
-      </thead>
-      <tbody>
-      {% for s in active_list %}
-        <tr>
-          <td>
-            <span class="status">
-              <span class="status-dot green pulse"></span>
-              {{ s.user.username }}
-            </span>
-          </td>
-          <td style="color:var(--blue);font-size:10px;">{{ s.ip_address }}</td>
-          <td style="color:var(--muted);font-size:10px;">{{ s.connected_at.strftime('%H:%M') }}</td>
-          <td>
-            <a href="{{ url_for('admin.kick_session', session_id=s.id) }}"
-               class="btn-cyber btn-red"
-               style="font-size:9px;padding:4px 10px;"
-               onclick="return confirm('Déconnecter ?')">KICK</a>
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div style="padding:20px;text-align:center;color:var(--muted);font-size:11px;">
-      Aucune session active
-    </div>
-    {% endif %}
-  </div>
 
 </div>
 
-<!-- Derniers logs -->
+<!-- Topologie réseau (D3) -->
 <div class="panel">
-  <div class="panel-header">
-    <span class="panel-title">Activité récente</span>
-    <a href="{{ url_for('admin.logs') }}" class="btn-cyber btn-ghost"
-       style="font-size:9px;padding:3px 10px;">VOIR TOUT</a>
-  </div>
-  <table class="cyber-table">
-    <thead>
-      <tr><th>Timestamp</th><th>Événement</th><th>IP Source</th><th>Détails</th></tr>
-    </thead>
-    <tbody>
-    {% for log in recent_logs %}
-      <tr>
-        <td style="color:var(--muted);font-size:10px;white-space:nowrap;">
-          {{ log.timestamp.strftime('%d/%m %H:%M:%S') }}
-        </td>
-        <td>
-          {% if log.action == 'login_success' %}
-            <span class="tag" style="background:rgba(0,255,136,.12);color:var(--green);border:1px solid rgba(0,255,136,.3);">AUTH_OK</span>
-          {% elif log.action == 'login_failed' %}
-            <span class="tag" style="background:rgba(255,59,92,.12);color:var(--red);border:1px solid rgba(255,59,92,.3);">AUTH_FAIL</span>
-          {% elif log.action == 'logout' %}
-            <span class="tag" style="background:rgba(0,170,255,.12);color:var(--blue);border:1px solid rgba(0,170,255,.3);">LOGOUT</span>
-          {% else %}
-            <span class="tag tag-guest">{{ log.action | upper }}</span>
-          {% endif %}
-        </td>
-        <td style="color:var(--blue);font-size:10px;">{{ log.ip_address }}</td>
-        <td style="color:var(--muted);font-size:10px;">{{ log.details or '—' }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+    <div class="panel-header">
+        <span class="panel-title">Topologie réseau · Connexions actives</span>
+        <span class="panel-badge badge-live">{{ active_sessions }} NODES</span>
+    </div>
+    <div style="position:relative;">
+        <svg id="topology-svg"></svg>
+    </div>
 </div>
 
+<!-- Deuxième rangée : terminal live + sessions -->
+<div class="grid-2" style="margin-bottom:14px;">
+
+    <!-- Terminal de logs en streaming -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Console temps réel</span>
+            <div class="panel-actions">
+                <span class="panel-badge badge-live">LIVE STREAM</span>
+            </div>
+        </div>
+        <div class="log-stream" id="log-stream">
+            {% for log in recent_logs %}
+            <div class="log-entry">
+                <span class="log-time">{{ log.timestamp.strftime('%H:%M:%S') }}</span>
+                {% if log.action == 'login_success' %}
+                    <span class="log-type ok">[AUTH_OK]</span>
+                {% elif log.action == 'login_failed' %}
+                    <span class="log-type fail">[AUTH_FAIL]</span>
+                {% elif log.action == 'logout' %}
+                    <span class="log-type info">[LOGOUT]</span>
+                {% else %}
+                    <span class="log-type warn">[{{ log.action | upper }}]</span>
+                {% endif %}
+                <span class="log-body">{{ log.ip_address }}{% if log.details %} · {{ log.details[:40] }}{% endif %}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Sessions actives -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Sessions actives</span>
+            <span class="panel-badge badge-live">{{ active_sessions }} EN LIGNE</span>
+        </div>
+        {% if active_list %}
+        <table class="cyber-table">
+            <thead>
+                <tr><th>Utilisateur</th><th>IP</th><th>Depuis</th><th></th></tr>
+            </thead>
+            <tbody>
+            {% for s in active_list %}
+                <tr>
+                    <td>
+                        <span class="status">
+                            <span class="status-dot success pulse"></span>
+                            <strong style="color:var(--text);">{{ s.user.username }}</strong>
+                        </span>
+                        <span class="tag tag-{{ s.user.role }}" style="margin-left:6px;">{{ s.user.role }}</span>
+                    </td>
+                    <td><code style="color:var(--info);font-size:10px;">{{ s.ip_address }}</code></td>
+                    <td style="color:var(--muted);font-size:10px;">{{ s.connected_at.strftime('%H:%M') }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.kick_session', session_id=s.id) }}"
+                           class="btn-cyber btn-danger"
+                           style="font-size:9px;padding:4px 10px;"
+                           onclick="return confirm('Déconnecter cet utilisateur ?')">KICK</a>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">
+            <span class="empty-icon">◌</span>
+            Aucune session active
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Logs détaillés -->
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Journal d'événements</span>
+        <a href="{{ url_for('admin.logs') }}" class="btn-cyber btn-ghost" style="font-size:9px;padding:4px 10px;">
+            Voir tout →
+        </a>
+    </div>
+    <table class="cyber-table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Événement</th>
+                <th>IP Source</th>
+                <th>Détails</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for log in recent_logs %}
+            <tr>
+                <td style="color:var(--muted);font-size:10px;white-space:nowrap;">
+                    {{ log.timestamp.strftime('%d/%m %H:%M:%S') }}
+                </td>
+                <td>
+                    {% if log.action == 'login_success' %}
+                        <span class="tag" style="background:rgba(0,255,136,0.12);color:var(--success);border:1px solid rgba(0,255,136,0.3);">AUTH_OK</span>
+                    {% elif log.action == 'login_failed' %}
+                        <span class="tag" style="background:rgba(255,59,92,0.12);color:var(--danger);border:1px solid rgba(255,59,92,0.3);">AUTH_FAIL</span>
+                    {% elif log.action == 'logout' %}
+                        <span class="tag" style="background:rgba(0,170,255,0.12);color:var(--info);border:1px solid rgba(0,170,255,0.3);">LOGOUT</span>
+                    {% else %}
+                        <span class="tag tag-guest">{{ log.action | upper }}</span>
+                    {% endif %}
+                </td>
+                <td><code style="color:var(--info);font-size:10px;">{{ log.ip_address }}</code></td>
+                <td style="color:var(--text-dim);font-size:10px;">{{ log.details or '—' }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ════════════════════════════════════════════════════════════
+   DASHBOARD — Charts & Topology
+   ════════════════════════════════════════════════════════════ */
+
+// Données passées depuis Flask
+const DATA = {
+    activeSessions: {{ active_sessions }},
+    totalUsers:     {{ total_users }},
+    failedLogins:   {{ failed_logins }},
+    totalSessions:  {{ total_sessions }},
+    rolesData:      {{ roles_data | tojson }},
+    hourlyData:     {{ hourly_data | tojson }},
+    activeIPs:      {{ active_ips | tojson }}
+};
+
+let charts = {};
+
+/* ── Sparklines (mini courbes dans les cartes) ── */
+function makeSparkline(canvasId, data, color) {
+    const ctx = document.getElementById(canvasId);
+    if(!ctx) return null;
+    return new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.map((_,i) => i),
+            datasets: [{
+                data: data,
+                borderColor: color,
+                backgroundColor: color + '22',
+                borderWidth: 1.5,
+                pointRadius: 0,
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: {display: false}, tooltip: {enabled: false} },
+            scales: {
+                x: {display: false},
+                y: {display: false}
+            },
+            elements: { line: { borderJoinStyle: 'round' } }
+        }
+    });
+}
+
+/* ── Graphique principal (24h activity) ── */
+function makeActivityChart() {
+    const ctx = document.getElementById('chart-activity');
+    if(!ctx) return;
+    const c = getThemeColors();
+
+    const labels = DATA.hourlyData.map(h => h.hour + 'h');
+    const success = DATA.hourlyData.map(h => h.success);
+    const failed  = DATA.hourlyData.map(h => h.failed);
+
+    charts.activity = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Connexions réussies',
+                    data: success,
+                    borderColor: c.success,
+                    backgroundColor: c.success + '20',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    tension: 0.35,
+                    fill: true
+                },
+                {
+                    label: 'Échecs',
+                    data: failed,
+                    borderColor: c.danger,
+                    backgroundColor: c.danger + '15',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    tension: 0.35,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    position: 'top', align: 'end',
+                    labels: { color: c.muted, font: {size: 10}, boxWidth: 12, boxHeight: 8 }
+                },
+                tooltip: {
+                    backgroundColor: c.bg,
+                    titleColor: c.text,
+                    bodyColor: c.text,
+                    borderColor: c.border,
+                    borderWidth: 1,
+                    padding: 10,
+                    cornerRadius: 4,
+                    titleFont: {size: 11, weight: 'normal'},
+                    bodyFont: {size: 10}
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: c.border, drawBorder: false },
+                    ticks: { color: c.muted, font: {size: 9} }
+                },
+                y: {
+                    grid: { color: c.border, drawBorder: false },
+                    ticks: { color: c.muted, font: {size: 9} },
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+/* ── Donut chart : répartition rôles ── */
+function makeRolesChart() {
+    const ctx = document.getElementById('chart-roles');
+    if(!ctx) return;
+    const c = getThemeColors();
+
+    const labels = DATA.rolesData.map(r => r.role);
+    const values = DATA.rolesData.map(r => r.count);
+    const colors = labels.map(l => {
+        if(l === 'admin')   return c.danger;
+        if(l === 'staff')   return c.info;
+        if(l === 'student') return c.purple;
+        return c.warn;
+    });
+
+    charts.roles = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors,
+                borderColor: c.bg,
+                borderWidth: 2,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: c.muted,
+                        font: {size: 10},
+                        boxWidth: 10,
+                        boxHeight: 10,
+                        padding: 12
+                    }
+                },
+                tooltip: {
+                    backgroundColor: c.bg,
+                    titleColor: c.text,
+                    bodyColor: c.text,
+                    borderColor: c.border,
+                    borderWidth: 1,
+                    padding: 10
+                }
+            }
+        }
+    });
+}
+
+/* ── Topologie D3 (force-graph) ── */
+function makeTopology() {
+    const svg = d3.select('#topology-svg');
+    svg.selectAll('*').remove();
+
+    const width = svg.node().getBoundingClientRect().width;
+    const height = 360;
+    const c = getThemeColors();
+
+    // Nœuds : 1 serveur central + utilisateurs
+    const nodes = [
+        { id: 'server', label: 'SecureNet', type: 'server', x: width/2, y: height/2, fx: width/2, fy: height/2 }
+    ];
+    DATA.activeIPs.forEach((ip, i) => {
+        nodes.push({
+            id: 'user-' + i,
+            label: ip.username,
+            ip: ip.ip,
+            type: ip.role
+        });
+    });
+
+    const links = DATA.activeIPs.map((_, i) => ({
+        source: 'server',
+        target: 'user-' + i
+    }));
+
+    const simulation = d3.forceSimulation(nodes)
+        .force('link',   d3.forceLink(links).id(d => d.id).distance(110))
+        .force('charge', d3.forceManyBody().strength(-280))
+        .force('center', d3.forceCenter(width / 2, height / 2))
+        .force('collide', d3.forceCollide(28));
+
+    // Liens
+    const link = svg.append('g')
+        .selectAll('line')
+        .data(links)
+        .join('line')
+        .attr('class', 'topo-link')
+        .attr('stroke', c.accent)
+        .attr('stroke-opacity', 0.35)
+        .attr('stroke-width', 1.5);
+
+    // Animation flux sur les liens
+    link.append('animate')
+        .attr('attributeName', 'stroke-dashoffset')
+        .attr('from', 20)
+        .attr('to', 0)
+        .attr('dur', '1.5s')
+        .attr('repeatCount', 'indefinite');
+    link.attr('stroke-dasharray', '4 4');
+
+    // Nœuds
+    const node = svg.append('g')
+        .selectAll('g')
+        .data(nodes)
+        .join('g')
+        .attr('class', 'topo-node')
+        .call(d3.drag()
+            .on('start', (e,d) => { if(!e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+            .on('drag',  (e,d) => { d.fx = e.x; d.fy = e.y; })
+            .on('end',   (e,d) => { if(!e.active) simulation.alphaTarget(0);
+                                     if(d.type !== 'server'){ d.fx = null; d.fy = null; } }));
+
+    // Cercle
+    node.append('circle')
+        .attr('r', d => d.type === 'server' ? 22 : 11)
+        .attr('fill', d => {
+            if(d.type === 'server') return c.accent + '30';
+            if(d.type === 'admin')   return c.danger + '40';
+            if(d.type === 'staff')   return c.info + '40';
+            if(d.type === 'student') return c.purple + '40';
+            return c.warn + '40';
+        })
+        .attr('stroke', d => {
+            if(d.type === 'server')  return c.accent;
+            if(d.type === 'admin')   return c.danger;
+            if(d.type === 'staff')   return c.info;
+            if(d.type === 'student') return c.purple;
+            return c.warn;
+        })
+        .attr('stroke-width', 1.5);
+
+    // Pulse sur server
+    node.filter(d => d.type === 'server')
+        .append('circle')
+        .attr('r', 22)
+        .attr('fill', 'none')
+        .attr('stroke', c.accent)
+        .attr('stroke-width', 1)
+        .attr('opacity', 0.6)
+        .append('animate')
+        .attr('attributeName', 'r')
+        .attr('from', 22).attr('to', 38)
+        .attr('dur', '2s')
+        .attr('repeatCount', 'indefinite');
+
+    // Label
+    node.append('text')
+        .attr('class', 'topo-label')
+        .attr('text-anchor', 'middle')
+        .attr('dy', d => d.type === 'server' ? 38 : 22)
+        .attr('fill', c.text)
+        .style('font-size', d => d.type === 'server' ? '11px' : '9px')
+        .style('font-weight', d => d.type === 'server' ? '600' : '400')
+        .text(d => d.label);
+
+    // Tooltip IP
+    node.append('title').text(d => d.ip || 'Server');
+
+    simulation.on('tick', () => {
+        link
+            .attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+            .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+        node.attr('transform', d => `translate(${d.x},${d.y})`);
+    });
+}
+
+/* ── Données démo pour sparklines ── */
+function randSpark(n, base) {
+    return Array.from({length: n}, () => base + Math.random() * base * 0.4);
+}
+
+/* ── Initialisation ── */
+function initCharts() {
+    const c = getThemeColors();
+    makeSparkline('spark-active', randSpark(20, DATA.activeSessions || 1), c.success);
+    makeSparkline('spark-users',  randSpark(20, 5), c.info);
+    makeSparkline('spark-failed', randSpark(20, DATA.failedLogins || 1), c.danger);
+    makeSparkline('spark-total',  randSpark(20, 8), c.warn);
+    makeActivityChart();
+    makeRolesChart();
+    makeTopology();
+}
+
+initCharts();
+
+/* ── Re-render au changement de thème ── */
+window.addEventListener('themechange', () => {
+    Object.values(charts).forEach(ch => ch && ch.destroy());
+    charts = {};
+    setTimeout(initCharts, 50);
+});
+
+/* ── Stream de logs simulé ── */
+const logTemplates = [
+    {type:'ok',   label:'[AUTH_OK]',   bodies:['etudiant02 · 192.168.1.55', 'personnel03 · 192.168.1.71']},
+    {type:'fail', label:'[AUTH_FAIL]', bodies:['unknown · 10.0.0.42', 'attacker · 192.168.1.99']},
+    {type:'info', label:'[RADIUS]',    bodies:['Access-Accept · etudiant01', 'Access-Reject · attempt']},
+    {type:'warn', label:'[WARN]',      bodies:['Brute force detected', 'Rate limit on :1.99']},
+];
+function streamLog() {
+    const tpl = logTemplates[Math.floor(Math.random()*logTemplates.length)];
+    const body = tpl.bodies[Math.floor(Math.random()*tpl.bodies.length)];
+    const stream = document.getElementById('log-stream');
+    if(!stream) return;
+    const d = new Date();
+    const time = _pad(d.getHours())+':'+_pad(d.getMinutes())+':'+_pad(d.getSeconds());
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `
+        <span class="log-time">${time}</span>
+        <span class="log-type ${tpl.type}">${tpl.label}</span>
+        <span class="log-body">${body}</span>
+    `;
+    stream.insertBefore(entry, stream.firstChild);
+    while(stream.children.length > 25) stream.removeChild(stream.lastChild);
+}
+setInterval(streamLog, 4000);
+
+/* ── Auto-refresh KPIs toutes les 10s ── */
+async function refreshKPIs() {
+    try {
+        const res = await fetch('/admin/api/stats');
+        if(!res.ok) return;
+        const data = await res.json();
+        document.getElementById('kpi-active').textContent = data.active_sessions;
+        document.getElementById('kpi-failed').textContent = data.failed_logins;
+    } catch(e) { console.warn('KPI refresh failed', e); }
+}
+setInterval(refreshKPIs, 10000);
+</script>
 {% endblock %}

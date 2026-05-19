@@ -5,30 +5,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Admin{% endblock %} — SecureNet</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.8.5/dist/d3.min.js"></script>
 </head>
-<body>
+<body data-theme="matrix">
+
 <div class="admin-shell">
 
-  <!-- Sidebar -->
+  <!-- ═══════════ SIDEBAR ═══════════ -->
   <aside class="sidebar">
+
     <div class="sid-header">
-      <div class="sid-logo">SecureNet</div>
-      <div class="sid-sub">Captive Portal System</div>
+      <div class="sid-logo-wrap">
+        <div class="sid-logo-icon">S</div>
+        <div>
+          <div class="sid-logo">SecureNet</div>
+        </div>
+      </div>
+      <div class="sid-sub">Captive Portal v2.5</div>
       <div class="sid-online">
         <div class="online-dot pulse"></div>
         Système opérationnel
       </div>
     </div>
 
+    <!-- Theme switcher -->
+    <div class="theme-switcher">
+      <button class="theme-btn active" data-theme="matrix">Matrix</button>
+      <button class="theme-btn" data-theme="neon">Neon</button>
+      <button class="theme-btn" data-theme="soc">SOC</button>
+    </div>
+    
     <nav class="nav-section">
-      <div class="nav-label">Navigation</div>
+      <div class="nav-label">Multi-sites</div>
+      <a href="{{ url_for('sites.list_sites') }}"
+         class="nav-item {% if request.endpoint and request.endpoint.startswith('sites.') %}active{% endif %}">
+        <span class="nav-icon">🌐</span> Sites
+      </a><nav class="nav-section">
+
+      <div class="nav-label">Monitoring</div>
       <a href="{{ url_for('admin.dashboard') }}"
          class="nav-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
         <span class="nav-icon">⬡</span> Dashboard
-      </a>
-      <a href="{{ url_for('admin.users') }}"
-         class="nav-item {% if request.endpoint == 'admin.users' %}active{% endif %}">
-        <span class="nav-icon">◈</span> Utilisateurs
       </a>
       <a href="{{ url_for('admin.sessions') }}"
          class="nav-item {% if request.endpoint == 'admin.sessions' %}active{% endif %}">
@@ -38,12 +56,37 @@
          class="nav-item {% if request.endpoint == 'admin.logs' %}active{% endif %}">
         <span class="nav-icon">≡</span> Logs système
       </a>
+	
+      <a href="{{ url_for('admin.security') }}"
+         class="nav-item {% if request.endpoint == 'admin.security' %}active{% endif %}">
+        <span class="nav-icon">⛨</span> Sécurité
+      </a>
+      <a href="{{ url_for('admin.analytics') }}"
+         class="nav-item {% if request.endpoint and request.endpoint.startswith('admin.analytics') %}active{% endif %}">
+        <span class="nav-icon">📊</span> Analytics
+      </a>
+
+      <div class="nav-label">Gestion</div>
+      <a href="{{ url_for('admin.users') }}"
+         class="nav-item {% if request.endpoint in ['admin.users','admin.create_user'] %}active{% endif %}">
+        <span class="nav-icon">◈</span> Utilisateurs
+      </a>
     </nav>
+	<a href="{{ url_for('twofa.status') }}"
+         class="nav-item {% if request.endpoint and request.endpoint.startswith('twofa.') %}active{% endif %}">
+        <span class="nav-icon">🔐</span> 2FA (TOTP)
+      </a>
+	<a href="{{ url_for('tickets.list_tickets') }}"
+         class="nav-item {% if request.endpoint and request.endpoint.startswith('tickets.') %}active{% endif %}">
+        <span class="nav-icon">🎫</span> Tickets QR
+      </a>
 
     <div class="sid-alerts">
-      <div class="alert-title">⚠ Alertes actives</div>
+      <div class="alert-title">
+        <span style="font-size:11px">⚠</span> Alertes actives
+      </div>
       <div class="alert-row">
-        <span>Brute force</span>
+        <span>Brute force 24h</span>
         <span class="alert-val">{{ brute_force_count | default(0) }}</span>
       </div>
       <div class="alert-row">
@@ -61,20 +104,23 @@
       <div class="sid-user">{{ session.get('username') }}</div>
       <div class="sid-uptime" id="uptime-sid">Uptime: --:--:--</div>
       <a href="{{ url_for('auth.logout') }}" class="sid-logout">
-        ⏻ Déconnexion
+        <span>⏻</span> Terminer la session
       </a>
     </div>
   </aside>
 
-  <!-- Main -->
+  <!-- ═══════════ MAIN ═══════════ -->
   <div class="main-area">
+
     <div class="topbar">
-      <div class="tb-prompt">
-        <span class="host">admin@securenet</span>
-        <span>:</span>
-        <span class="path">~/{% block tb_path %}dashboard{% endblock %}</span>
-        <span>$</span>
-        <span class="cursor">_</span>
+      <div class="tb-left">
+        <div class="tb-prompt">
+          <span class="host">admin@securenet</span>
+          <span>:</span>
+          <span class="path">~/{% block tb_path %}dashboard{% endblock %}</span>
+          <span>$</span>
+          <span class="cursor">_</span>
+        </div>
       </div>
       <div class="tb-chips">
         <div class="chip ok"><div class="chip-dot"></div>MySQL</div>
@@ -87,25 +133,68 @@
     <div class="page-content">
       {% block content %}{% endblock %}
     </div>
+
   </div>
 
 </div>
 
+<!-- ═══════════ SCRIPTS GLOBAUX ═══════════ -->
 <script>
+/* ────────── Theme switcher ────────── */
+(function(){
+    const saved = localStorage.getItem('securenet-theme') || 'matrix';
+    document.body.setAttribute('data-theme', saved);
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        if(btn.dataset.theme === saved) btn.classList.add('active');
+        else btn.classList.remove('active');
+        btn.addEventListener('click', () => {
+            const theme = btn.dataset.theme;
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('securenet-theme', theme);
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            window.dispatchEvent(new CustomEvent('themechange', {detail: {theme}}));
+        });
+    });
+})();
+
+/* ────────── Horloge & uptime ────────── */
 const _start = Date.now();
 function _pad(n){ return String(n).padStart(2,'0'); }
 function _tick(){
-  const d = new Date();
-  const t = _pad(d.getHours())+':'+_pad(d.getMinutes())+':'+_pad(d.getSeconds());
-  const el = document.getElementById('clock-chip');
-  if(el) el.textContent = t;
-  const up = Math.floor((Date.now()-_start)/1000);
-  const h=Math.floor(up/3600), m=Math.floor((up%3600)/60), s=up%60;
-  const el2 = document.getElementById('uptime-sid');
-  if(el2) el2.textContent = 'Uptime: '+_pad(h)+':'+_pad(m)+':'+_pad(s);
+    const d = new Date();
+    const t = _pad(d.getHours())+':'+_pad(d.getMinutes())+':'+_pad(d.getSeconds());
+    const el1 = document.getElementById('clock-chip');
+    if(el1) el1.textContent = t;
+    const up = Math.floor((Date.now()-_start)/1000);
+    const h = Math.floor(up/3600), m = Math.floor((up%3600)/60), s = up%60;
+    const el2 = document.getElementById('uptime-sid');
+    if(el2) el2.textContent = 'Uptime: '+_pad(h)+':'+_pad(m)+':'+_pad(s);
 }
 setInterval(_tick, 1000); _tick();
+
+/* ────────── Helpers Chart.js ────────── */
+function getThemeColors() {
+    const s = getComputedStyle(document.body);
+    return {
+        accent:  s.getPropertyValue('--accent').trim(),
+        info:    s.getPropertyValue('--info').trim(),
+        warn:    s.getPropertyValue('--warn').trim(),
+        danger:  s.getPropertyValue('--danger').trim(),
+        success: s.getPropertyValue('--success').trim(),
+        text:    s.getPropertyValue('--text').trim(),
+        muted:   s.getPropertyValue('--muted').trim(),
+        border:  s.getPropertyValue('--border').trim(),
+        bg:      s.getPropertyValue('--bg').trim(),
+    };
+}
+
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 10;
+Chart.defaults.color = getComputedStyle(document.body).getPropertyValue('--text-dim').trim();
 </script>
+
 {% block scripts %}{% endblock %}
+
 </body>
 </html>

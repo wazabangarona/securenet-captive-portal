@@ -40,3 +40,10 @@ class Config:
 
     MAX_LOGIN_ATTEMPTS = 5
     LOCKOUT_DURATION   = 300
+
+    # ── JWT API ────────────────────────────────────────
+    JWT_SECRET_KEY            = os.getenv('JWT_SECRET_KEY', SECRET_KEY)
+    JWT_ACCESS_TOKEN_EXPIRES  = 3600        # 1 heure
+    JWT_REFRESH_TOKEN_EXPIRES = 30 * 86400  # 30 jours
+    JWT_BLACKLIST_ENABLED     = True
+    JWT_BLACKLIST_TOKEN_CHECKS = ['access', 'refresh']
