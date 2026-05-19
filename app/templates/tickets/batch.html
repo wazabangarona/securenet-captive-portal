@@ -1,0 +1,59 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Lot de tickets{% endblock %}
+{% block tb_path %}tickets/batch{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">📦</span>
+            Lot de {{ tickets | length }} tickets générés
+        </div>
+        <div class="page-subtitle">Imprimez ou distribuez ces tickets</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <button onclick="window.print()" class="btn-cyber btn-ghost">
+            🖨 Imprimer le lot
+        </button>
+        <a href="{{ url_for('tickets.list_tickets') }}" class="btn-cyber btn-ghost">
+            <span>←</span> Retour
+        </a>
+    </div>
+</div>
+
+<div class="cyber-alert success">
+    {{ tickets | length }} ticket(s) créés avec succès. Cliquez sur chaque ticket pour le détail.
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">
+{% for t in tickets %}
+    <a href="{{ url_for('tickets.show_ticket', ticket_id=t.id) }}"
+       style="text-decoration:none;color:inherit;">
+        <div class="panel" style="margin:0;cursor:pointer;transition:all 0.2s;">
+            <div style="padding:16px;text-align:center;">
+                <img src="{{ url_for('tickets.ticket_qrcode', ticket_id=t.id) }}"
+                     style="width:140px;height:140px;border:1px solid var(--border);border-radius:5px;">
+                <div style="margin-top:10px;font-size:18px;font-weight:700;color:var(--accent);
+                            letter-spacing:3px;font-family:monospace;">
+                    {{ t.format_code() }}
+                </div>
+                <div style="margin-top:6px;font-size:10px;color:var(--text-dim);">
+                    {{ t.duration_str }} · {{ t.max_uses }} usage(s)
+                </div>
+            </div>
+        </div>
+    </a>
+{% endfor %}
+</div>
+
+<style>
+@media print {
+    .sidebar, .topbar, .page-head { display: none !important; }
+    .main-area { margin: 0 !important; }
+    .page-content { padding: 0 !important; }
+    body { background: white !important; }
+}
+</style>
+
+{% endblock %}

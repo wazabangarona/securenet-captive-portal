@@ -1,0 +1,142 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Créer un ticket{% endblock %}
+{% block tb_path %}tickets/create{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./tickets --new
+        </div>
+        <div class="page-subtitle">Générer des tickets d'accès temporaires</div>
+    </div>
+    <a href="{{ url_for('tickets.list_tickets') }}" class="btn-cyber btn-ghost">
+        <span>←</span> Retour
+    </a>
+</div>
+
+<div class="grid-2-1">
+
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Configuration du ticket</span>
+        </div>
+
+        <form method="POST" class="cyber-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label class="form-label">Description (optionnelle)</label>
+                <input class="form-input" type="text" name="description"
+                       placeholder="Ex: Conférence du 12/06">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label form-label-req">Durée d'accès</label>
+                    <select class="form-select" name="duration_minutes">
+                        <option value="30">30 minutes</option>
+                        <option value="60" selected>1 heure</option>
+                        <option value="120">2 heures</option>
+                        <option value="240">4 heures</option>
+                        <option value="480">8 heures</option>
+                        <option value="1440">24 heures</option>
+                        <option value="4320">3 jours</option>
+                        <option value="10080">7 jours</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label form-label-req">Bande passante</label>
+                    <select class="form-select" name="bandwidth_kbps">
+                        <option value="256">256 kbps (basique)</option>
+                        <option value="512" selected>512 kbps (standard)</option>
+                        <option value="1024">1 Mbps (rapide)</option>
+                        <option value="2048">2 Mbps (élevée)</option>
+                        <option value="5120">5 Mbps (premium)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Usages autorisés</label>
+                    <input class="form-input" type="number" name="max_uses"
+                           value="1" min="1" max="100">
+                    <div style="font-size:9px;color:var(--muted);margin-top:4px;">
+                        Nombre de fois utilisable
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Validité (jours)</label>
+                    <input class="form-input" type="number" name="valid_for_days"
+                           value="7" min="1" max="365">
+                    <div style="font-size:9px;color:var(--muted);margin-top:4px;">
+                        Délai avant expiration
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Génération en lot</label>
+                <input class="form-input" type="number" name="batch"
+                       value="1" min="1" max="100">
+                <div style="font-size:9px;color:var(--muted);margin-top:4px;">
+                    Génère N tickets en une fois (max 100)
+                </div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:24px;">
+                <button type="submit" class="btn-cyber btn-accent">
+                    <span>🎫</span> Générer
+                </button>
+                <a href="{{ url_for('tickets.list_tickets') }}" class="btn-cyber btn-ghost">
+                    Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Aide -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Cas d'usage</span>
+        </div>
+        <div style="padding:18px;font-size:11px;line-height:1.7;color:var(--text-dim);">
+
+            <div style="margin-bottom:14px;">
+                <div style="color:var(--accent);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">
+                    ▸ Hôtel / Hébergement
+                </div>
+                24h - 5Mbps - 1 usage
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <div style="color:var(--accent);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">
+                    ▸ Conférence
+                </div>
+                8h - 2Mbps - 1 usage
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <div style="color:var(--accent);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">
+                    ▸ Café / Restaurant
+                </div>
+                1h - 512kbps - 1 usage
+            </div>
+
+            <div>
+                <div style="color:var(--accent);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">
+                    ▸ Aéroport / Public
+                </div>
+                30 min - 256kbps - 5 usages
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

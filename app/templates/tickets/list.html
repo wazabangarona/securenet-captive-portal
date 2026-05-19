@@ -1,0 +1,141 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Tickets{% endblock %}
+{% block tb_path %}tickets{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./tickets --list
+        </div>
+        <div class="page-subtitle">Gestion des tickets d'accès invité · QR codes</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <a href="{{ url_for('tickets.export_csv') }}" class="btn-cyber btn-ghost">
+            <span>⇩</span> Export CSV
+        </a>
+        <a href="{{ url_for('tickets.create_ticket') }}" class="btn-cyber btn-accent">
+            <span>+</span> Nouveau ticket
+        </a>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="cyber-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div class="stats-grid" style="grid-template-columns:repeat(5,1fr);">
+    <div class="stat-card">
+        <div class="stat-label">Total</div>
+        <div class="stat-value">{{ stats.total }}</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-label">Actifs</div>
+        <div class="stat-value">{{ stats.active }}</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-label">Consommés</div>
+        <div class="stat-value">{{ stats.consumed }}</div>
+    </div>
+    <div class="stat-card warn">
+        <div class="stat-label">Expirés</div>
+        <div class="stat-value">{{ stats.expired }}</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-label">Désactivés</div>
+        <div class="stat-value">{{ stats.disabled }}</div>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <span style="font-size:10px;color:var(--muted);letter-spacing:1px;">FILTRES:</span>
+    <select class="form-select" id="filter-status" onchange="this.form && this.form.submit()">
+        <option value="">Tous</option>
+        <option value="active"   {{ 'selected' if filter_status=='active' }}>Actifs</option>
+        <option value="consumed" {{ 'selected' if filter_status=='consumed' }}>Consommés</option>
+        <option value="expired"  {{ 'selected' if filter_status=='expired' }}>Expirés</option>
+        <option value="disabled" {{ 'selected' if filter_status=='disabled' }}>Désactivés</option>
+    </select>
+    <input class="form-input" type="text" id="search" placeholder="Code ou description..." style="flex:1;max-width:280px;">
+</div>
+
+<div class="panel">
+    <table class="cyber-table" id="tickets-table">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Description</th>
+                <th>Durée</th>
+                <th>Usages</th>
+                <th>Statut</th>
+                <th>Expire</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for t in tickets %}
+            <tr>
+                <td>
+                    <code style="color:var(--accent);font-size:12px;font-weight:600;letter-spacing:1px;">
+                        {{ t.format_code() }}
+                    </code>
+                </td>
+                <td style="color:var(--text-dim);font-size:10px;">
+                    {{ t.description or '—' }}
+                </td>
+                <td style="font-size:11px;">{{ t.duration_str }}</td>
+                <td>
+                    <span style="font-size:11px;color:var(--text);">{{ t.uses_count }} / {{ t.max_uses }}</span>
+                </td>
+                <td>
+                    {% if t.status == 'active' %}
+                        <span class="tag" style="background:rgba(0,255,136,0.12);color:var(--success);border:1px solid rgba(0,255,136,0.3);">ACTIF</span>
+                    {% elif t.status == 'consumed' %}
+                        <span class="tag" style="background:rgba(0,170,255,0.12);color:var(--info);border:1px solid rgba(0,170,255,0.3);">CONSOMMÉ</span>
+                    {% elif t.status == 'expired' %}
+                        <span class="tag" style="background:rgba(255,184,0,0.12);color:var(--warn);border:1px solid rgba(255,184,0,0.3);">EXPIRÉ</span>
+                    {% else %}
+                        <span class="tag" style="background:rgba(255,59,92,0.12);color:var(--danger);border:1px solid rgba(255,59,92,0.3);">DÉSACTIVÉ</span>
+                    {% endif %}
+                </td>
+                <td style="color:var(--muted);font-size:10px;white-space:nowrap;">
+                    {{ t.expires_at.strftime('%d/%m %H:%M') }}
+                </td>
+                <td>
+                    <a href="{{ url_for('tickets.show_ticket', ticket_id=t.id) }}"
+                       class="btn-cyber btn-ghost" style="font-size:9px;padding:4px 10px;">
+                        VOIR
+                    </a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if not tickets %}
+    <div class="empty">
+        <span class="empty-icon">🎫</span>
+        Aucun ticket pour le moment.
+        <div style="margin-top:14px;">
+            <a href="{{ url_for('tickets.create_ticket') }}" class="btn-cyber btn-accent">
+                Créer le premier ticket
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+const rows = document.querySelectorAll('#tickets-table tbody tr');
+document.getElementById('search').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    rows.forEach(r => {
+        r.style.display = !q || r.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+});
+</script>
+
+{% endblock %}

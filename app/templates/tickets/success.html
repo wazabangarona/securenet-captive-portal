@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureNet — Accès accordé</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
+</head>
+<body data-theme="matrix">
+
+<div class="login-shell">
+    <div class="scanline"></div>
+
+    <div style="position:absolute;top:20px;right:20px;z-index:10;">
+        <div class="theme-switcher" style="margin:0;">
+            <button class="theme-btn active" data-theme="matrix">Matrix</button>
+            <button class="theme-btn" data-theme="neon">Neon</button>
+            <button class="theme-btn" data-theme="soc">SOC</button>
+        </div>
+    </div>
+
+    <div class="login-card slide-in" style="max-width:440px;">
+
+        <div class="login-header">
+            <div class="login-logo-icon glow-pulse" style="background:rgba(0,255,136,0.15);">✓</div>
+            <div class="login-logo">Accès activé</div>
+            <div class="login-subtitle">Ticket {{ ticket.format_code() }}</div>
+        </div>
+
+        <div class="login-body">
+
+            <div class="cyber-alert success" style="margin-bottom:20px;">
+                Internet accessible · Votre session est temporaire
+            </div>
+
+            <div class="login-sys-info">
+                <div class="sys-row">
+                    <span class="sys-key">TICKET</span>
+                    <span class="sys-val">{{ ticket.format_code() }}</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">DURÉE ACCORDÉE</span>
+                    <span class="sys-val">{{ ticket.duration_str }}</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">BANDE PASSANTE</span>
+                    <span class="sys-val">{{ ticket.bandwidth_kbps }} kbps</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">TEMPS RESTANT</span>
+                    <span class="sys-val" id="time-left" style="color:var(--warn);">--:--:--</span>
+                </div>
+            </div>
+
+            <div class="panel" style="margin:18px 0 0;">
+                <div class="panel-header" style="padding:8px 14px;">
+                    <span class="panel-title" style="font-size:9px;">Progression session</span>
+                </div>
+                <div style="padding:14px;">
+                    <div style="height:6px;background:var(--bg);border-radius:3px;overflow:hidden;">
+                        <div id="progress-bar" style="height:100%;width:100%;background:var(--accent);
+                                                       transition:width 1s linear;"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:9px;
+                                color:var(--muted);margin-top:6px;">
+                        <span>Activé maintenant</span>
+                        <span id="progress-text">100% restant</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="login-footer">
+            Accès accordé via ticket prépayé<br>
+            Aucun compte requis · Session anonyme
+        </div>
+    </div>
+</div>
+
+<script>
+/* Theme switcher */
+(function(){
+    const saved = localStorage.getItem('securenet-theme') || 'matrix';
+    document.body.setAttribute('data-theme', saved);
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === saved);
+        btn.addEventListener('click', () => {
+            document.body.setAttribute('data-theme', btn.dataset.theme);
+            localStorage.setItem('securenet-theme', btn.dataset.theme);
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+})();
+
+function pad(n){ return String(n).padStart(2,'0'); }
+
+const expiresAt = {{ expires_ts }};  // timestamp UTC
+const totalDuration = {{ ticket.duration_minutes }} * 60;
+
+setInterval(() => {
+    const now = Date.now() / 1000;
+    const remaining = Math.max(0, expiresAt - now);
+
+    if(remaining === 0) {
+        document.getElementById('time-left').textContent = 'EXPIRÉ';
+        document.getElementById('time-left').style.color = 'var(--danger)';
+        document.getElementById('progress-bar').style.width = '0%';
+        document.getElementById('progress-text').textContent = 'Session terminée';
+        document.getElementById('progress-bar').style.background = 'var(--danger)';
+        return;
+    }
+
+    const h = Math.floor(remaining / 3600);
+    const m = Math.floor((remaining % 3600) / 60);
+    const s = Math.floor(remaining % 60);
+    document.getElementById('time-left').textContent = pad(h)+':'+pad(m)+':'+pad(s);
+
+    const pct = (remaining / totalDuration) * 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = Math.round(pct) + '% restant';
+
+    if(pct < 20) document.getElementById('progress-bar').style.background = 'var(--warn)';
+    if(pct < 10) document.getElementById('progress-bar').style.background = 'var(--danger)';
+}, 1000);
+</script>
+
+</body>
+</html>

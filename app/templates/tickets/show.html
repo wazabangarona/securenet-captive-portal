@@ -1,0 +1,190 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Ticket {{ ticket.format_code() }}{% endblock %}
+{% block tb_path %}tickets/{{ ticket.format_code() }}{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">🎫</span>
+            Ticket <code style="color:var(--accent);">{{ ticket.format_code() }}</code>
+        </div>
+        <div class="page-subtitle">{{ ticket.description or 'Sans description' }}</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <a href="{{ url_for('tickets.toggle_ticket', ticket_id=ticket.id) }}"
+           class="btn-cyber {{ 'btn-danger' if ticket.is_active else 'btn-accent' }}">
+            {{ 'Désactiver' if ticket.is_active else 'Activer' }}
+        </a>
+        <a href="{{ url_for('tickets.list_tickets') }}" class="btn-cyber btn-ghost">
+            <span>←</span> Retour
+        </a>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="cyber-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div class="grid-2">
+
+    <!-- QR Code -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">QR Code · Distribution</span>
+            <span class="panel-badge badge-info">SCANNER POUR ACCÉDER</span>
+        </div>
+
+        <div style="padding:30px;text-align:center;">
+
+            <div style="background:var(--bg);border:2px solid var(--border);border-radius:10px;padding:24px;display:inline-block;margin-bottom:20px;">
+                <img src="{{ url_for('tickets.ticket_qrcode', ticket_id=ticket.id) }}"
+                     alt="QR Code"
+                     style="display:block;width:260px;height:260px;" id="qr-image">
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <div style="font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:6px;">
+                    CODE DE TICKET
+                </div>
+                <div style="font-size:32px;font-weight:700;color:var(--accent);letter-spacing:6px;
+                            font-family:'JetBrains Mono',monospace;">
+                    {{ ticket.format_code() }}
+                </div>
+            </div>
+
+            <div style="display:flex;gap:8px;justify-content:center;">
+                <button onclick="printTicket()" class="btn-cyber btn-ghost" style="font-size:10px;">
+                    🖨 Imprimer
+                </button>
+                <button onclick="downloadQR()" class="btn-cyber btn-ghost" style="font-size:10px;">
+                    ⇩ Télécharger
+                </button>
+                <button onclick="copyLink()" class="btn-cyber btn-ghost" style="font-size:10px;">
+                    🔗 Copier lien
+                </button>
+            </div>
+
+            <div style="margin-top:16px;font-size:10px;color:var(--muted);">
+                Lien direct : <code id="ticket-url" style="color:var(--info);">
+                    {{ request.host_url }}ticket?code={{ ticket.code }}
+                </code>
+            </div>
+        </div>
+    </div>
+
+    <!-- Détails -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Caractéristiques</span>
+            {% if ticket.status == 'active' %}
+                <span class="panel-badge badge-live">● ACTIF</span>
+            {% elif ticket.status == 'consumed' %}
+                <span class="panel-badge badge-info">CONSOMMÉ</span>
+            {% elif ticket.status == 'expired' %}
+                <span class="panel-badge badge-warn">EXPIRÉ</span>
+            {% else %}
+                <span class="panel-badge badge-crit">DÉSACTIVÉ</span>
+            {% endif %}
+        </div>
+
+        <div style="padding:20px;">
+            <div class="login-sys-info" style="margin-bottom:0;">
+                <div class="sys-row">
+                    <span class="sys-key">DURÉE</span>
+                    <span class="sys-val">{{ ticket.duration_str }}</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">BANDE PASSANTE</span>
+                    <span class="sys-val">{{ ticket.bandwidth_kbps }} kbps</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">USAGES</span>
+                    <span class="sys-val">{{ ticket.uses_count }} / {{ ticket.max_uses }}</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">RESTANTS</span>
+                    <span class="sys-val">{{ ticket.uses_remaining }}</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">CRÉÉ LE</span>
+                    <span class="sys-val">{{ ticket.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+                </div>
+                <div class="sys-row">
+                    <span class="sys-key">EXPIRE LE</span>
+                    <span class="sys-val">{{ ticket.expires_at.strftime('%d/%m/%Y %H:%M') }}</span>
+                </div>
+            </div>
+
+            <div style="margin-top:20px;">
+                <a href="{{ url_for('tickets.delete_ticket', ticket_id=ticket.id) }}"
+                   class="btn-cyber btn-danger"
+                   style="font-size:10px;"
+                   onclick="return confirm('Supprimer définitivement ce ticket ?')">
+                   ⛔ Supprimer le ticket
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Historique d'utilisation -->
+<div class="panel" style="margin-top:14px;">
+    <div class="panel-header">
+        <span class="panel-title">Historique d'utilisation</span>
+        <span class="panel-badge badge-info">{{ uses | length }} USAGE(S)</span>
+    </div>
+    {% if uses %}
+    <table class="cyber-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Adresse IP</th>
+                <th>User-Agent</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for u in uses %}
+            <tr>
+                <td style="color:var(--text-dim);font-size:10px;white-space:nowrap;">
+                    {{ u.used_at.strftime('%d/%m/%Y %H:%M:%S') }}
+                </td>
+                <td><code style="color:var(--info);font-size:10px;">{{ u.ip_address }}</code></td>
+                <td style="color:var(--muted);font-size:9px;max-width:400px;
+                           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                    {{ u.user_agent or '—' }}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+        <span class="empty-icon">◌</span>
+        Ce ticket n'a pas encore été utilisé
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function printTicket() { window.print(); }
+
+function downloadQR() {
+    const link = document.createElement('a');
+    link.href = '{{ url_for("tickets.ticket_qrcode", ticket_id=ticket.id) }}';
+    link.download = 'ticket-{{ ticket.format_code() }}.png';
+    link.click();
+}
+
+function copyLink() {
+    const url = document.getElementById('ticket-url').textContent.trim();
+    navigator.clipboard.writeText(url);
+    alert('Lien copié !');
+}
+</script>
+
+{% endblock %}

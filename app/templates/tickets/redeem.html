@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureNet — Activer un ticket</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
+</head>
+<body data-theme="matrix">
+
+<div class="login-shell">
+    <div class="scanline"></div>
+
+    <div style="position:absolute;top:20px;right:20px;z-index:10;">
+        <div class="theme-switcher" style="margin:0;">
+            <button class="theme-btn active" data-theme="matrix">Matrix</button>
+            <button class="theme-btn" data-theme="neon">Neon</button>
+            <button class="theme-btn" data-theme="soc">SOC</button>
+        </div>
+    </div>
+
+    <div class="login-card slide-in" style="max-width:420px;">
+
+        <div class="login-header">
+            <div class="login-logo-icon glow-pulse">🎫</div>
+            <div class="login-logo">Ticket d'accès</div>
+            <div class="login-subtitle">Activez votre code WiFi</div>
+        </div>
+
+        <div class="login-body">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="cyber-alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('tickets.redeem') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label class="form-label form-label-req">Code de ticket</label>
+                    <input class="form-input"
+                           type="text" name="code"
+                           id="code-input"
+                           placeholder="XXXX-XXXX"
+                           maxlength="9"
+                           value="{{ code[:4] + '-' + code[4:] if code|length >= 8 else code }}"
+                           autocomplete="off"
+                           required autofocus
+                           style="text-align:center;font-size:22px;letter-spacing:8px;font-weight:600;text-transform:uppercase;">
+                    <div style="margin-top:8px;font-size:10px;color:var(--muted);text-align:center;letter-spacing:1px;">
+                        Format : 8 caractères (chiffres et lettres)
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-cyber btn-accent"
+                        style="width:100%;justify-content:center;padding:12px;font-size:11px;letter-spacing:2px;">
+                    <span>▸</span> ACTIVER L'ACCÈS
+                </button>
+            </form>
+
+            <div style="margin-top:24px;padding:12px;background:rgba(0,170,255,0.06);
+                        border:1px solid rgba(0,170,255,0.25);border-radius:5px;
+                        font-size:10px;color:var(--info);line-height:1.6;text-align:center;">
+                💡 <strong>Astuce :</strong> Vous pouvez aussi scanner directement
+                le QR code de votre ticket
+            </div>
+
+            <div style="text-align:center;margin-top:18px;">
+                <a href="{{ url_for('auth.login') }}"
+                   style="font-size:10px;color:var(--muted);text-decoration:none;letter-spacing:1px;">
+                    Vous avez un compte ? Connexion classique →
+                </a>
+            </div>
+        </div>
+
+        <div class="login-footer">
+            Accès temporaire · Soumis aux conditions d'utilisation<br>
+            Toutes les connexions sont enregistrées
+        </div>
+    </div>
+</div>
+
+<script>
+/* Theme switcher */
+(function(){
+    const saved = localStorage.getItem('securenet-theme') || 'matrix';
+    document.body.setAttribute('data-theme', saved);
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === saved);
+        btn.addEventListener('click', () => {
+            document.body.setAttribute('data-theme', btn.dataset.theme);
+            localStorage.setItem('securenet-theme', btn.dataset.theme);
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+})();
+
+/* Auto-formatage du code XXXX-XXXX */
+document.getElementById('code-input').addEventListener('input', e => {
+    let v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if(v.length > 4) v = v.slice(0,4) + '-' + v.slice(4,8);
+    e.target.value = v;
+});
+</script>
+
+</body>
+</html>
