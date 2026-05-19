@@ -1,0 +1,251 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Sécurité{% endblock %}
+{% block tb_path %}security{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./security --monitor
+        </div>
+        <div class="page-subtitle">
+            Firewall ({{ firewall_stats.mode }}) · IDS actif ·
+            {{ firewall_stats.total_rules }} règles · {{ ids_stats.unresolved }} menaces
+        </div>
+    </div>
+    <div class="tb-chips">
+        <div class="chip {% if ids_stats.high > 0 %}crit{% else %}ok{% endif %}">
+            <div class="chip-dot pulse"></div>
+            {% if ids_stats.high > 0 %}ALERTE{% else %}SÉCURISÉ{% endif %}
+        </div>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="cyber-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Stats sécurité -->
+<div class="stats-grid">
+    <div class="stat-card success">
+        <div class="stat-label">IPs autorisées</div>
+        <div class="stat-value">{{ firewall_stats.authorized }}</div>
+        <div class="stat-sub">règles ACCEPT actives</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-label">IPs bloquées</div>
+        <div class="stat-value">{{ firewall_stats.blocked }}</div>
+        <div class="stat-sub">règles DROP actives</div>
+    </div>
+    <div class="stat-card warn">
+        <div class="stat-label">Menaces détectées</div>
+        <div class="stat-value">{{ ids_stats.total_threats }}</div>
+        <div class="stat-sub">{{ ids_stats.unresolved }} non résolues</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-label">Hits firewall</div>
+        <div class="stat-value">{{ firewall_stats.total_hits }}</div>
+        <div class="stat-sub">paquets analysés</div>
+    </div>
+</div>
+
+<!-- Action : bloquer manuellement une IP -->
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Bloquer une IP manuellement</span>
+    </div>
+    <div style="padding:16px 20px;">
+        <form method="POST" action="{{ url_for('admin.block_ip') }}"
+              style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div style="flex:1;min-width:180px;">
+                <label class="form-label">Adresse IP</label>
+                <input class="form-input" type="text" name="ip"
+                       placeholder="192.168.1.99" required pattern="[0-9.]+">
+            </div>
+            <div style="flex:2;min-width:200px;">
+                <label class="form-label">Raison</label>
+                <input class="form-input" type="text" name="reason"
+                       placeholder="Activité suspecte détectée">
+            </div>
+            <button type="submit" class="btn-cyber btn-danger">
+                <span>⛔</span> Bloquer
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Deux colonnes : règles + menaces -->
+<div class="grid-2" style="margin-top:14px;">
+
+    <!-- Règles firewall -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Règles firewall actives</span>
+            <span class="panel-badge badge-info">{{ firewall_rules | length }} règles</span>
+        </div>
+        {% if firewall_rules %}
+        <table class="cyber-table">
+            <thead>
+                <tr><th>IP</th><th>Action</th><th>Raison</th><th>Hits</th><th></th></tr>
+            </thead>
+            <tbody>
+            {% for r in firewall_rules %}
+                <tr>
+                    <td><code style="color:var(--info);font-size:10px;">{{ r.source_ip }}</code></td>
+                    <td>
+                        {% if r.action == 'ACCEPT' %}
+                            <span class="tag" style="background:rgba(0,255,136,0.12);color:var(--success);border:1px solid rgba(0,255,136,0.3);">ACCEPT</span>
+                        {% elif r.action == 'DROP' %}
+                            <span class="tag" style="background:rgba(255,59,92,0.12);color:var(--danger);border:1px solid rgba(255,59,92,0.3);">DROP</span>
+                        {% else %}
+                            <span class="tag tag-guest">{{ r.action }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="color:var(--text-dim);font-size:10px;">{{ r.reason[:40] }}</td>
+                    <td style="color:var(--muted);font-size:10px;">{{ r.hit_count }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.unblock_ip', ip=r.source_ip) }}"
+                           class="btn-cyber btn-ghost"
+                           style="font-size:9px;padding:4px 8px;"
+                           onclick="return confirm('Retirer la règle ?')">REVOKE</a>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">
+            <span class="empty-icon">◌</span>
+            Aucune règle active
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Menaces IDS -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Menaces détectées (IDS)</span>
+            <span class="panel-badge {% if ids_stats.high > 0 %}badge-crit{% else %}badge-live{% endif %}">
+                {{ threats | length }} ÉVÉNEMENTS
+            </span>
+        </div>
+        {% if threats %}
+        <table class="cyber-table">
+            <thead>
+                <tr><th>Type</th><th>Niveau</th><th>Source</th><th>Détails</th></tr>
+            </thead>
+            <tbody>
+            {% for t in threats %}
+                <tr>
+                    <td style="font-size:10px;color:var(--text);">{{ t.type }}</td>
+                    <td>
+                        {% if t.level == 'critical' %}
+                            <span class="tag" style="background:rgba(255,59,92,0.2);color:var(--danger);border:1px solid var(--danger);">CRITICAL</span>
+                        {% elif t.level == 'high' %}
+                            <span class="tag" style="background:rgba(255,59,92,0.12);color:var(--danger);border:1px solid rgba(255,59,92,0.3);">HIGH</span>
+                        {% elif t.level == 'medium' %}
+                            <span class="tag" style="background:rgba(255,184,0,0.12);color:var(--warn);border:1px solid rgba(255,184,0,0.3);">MEDIUM</span>
+                        {% else %}
+                            <span class="tag" style="background:rgba(0,170,255,0.12);color:var(--info);border:1px solid rgba(0,170,255,0.3);">LOW</span>
+                        {% endif %}
+                    </td>
+                    <td><code style="color:var(--info);font-size:10px;">{{ t.source }}</code></td>
+                    <td style="color:var(--text-dim);font-size:10px;">{{ t.details[:50] }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">
+            <span class="empty-icon">✓</span>
+            Aucune menace détectée
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Historique du firewall + commandes iptables réelles -->
+<div class="panel" style="margin-top:14px;">
+    <div class="panel-header">
+        <span class="panel-title">Commandes iptables · Mode production</span>
+        <span class="panel-badge badge-info">{{ firewall_stats.mode }}</span>
+    </div>
+    <div style="padding:14px 20px;background:var(--bg);font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1.8;max-height:280px;overflow-y:auto;">
+        <div style="color:var(--muted);margin-bottom:8px;">
+            # Commandes équivalentes en mode production réel<br>
+            # Exécutées automatiquement par le firewall simulateur
+        </div>
+        {% for r in firewall_rules %}
+        <div style="border-left:2px solid var(--accent);padding-left:10px;margin-bottom:6px;">
+            <span style="color:var(--muted);font-size:9px;">[{{ r.source_ip }}]</span>
+            {% for cmd in r.iptables %}
+            <div style="color:var(--accent);">{{ cmd }}</div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+        {% if not firewall_rules %}
+        <div style="color:var(--muted);">Aucune commande à exécuter</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Historique des actions firewall -->
+<div class="panel" style="margin-top:14px;">
+    <div class="panel-header">
+        <span class="panel-title">Historique des actions firewall</span>
+    </div>
+    <table class="cyber-table">
+        <thead>
+            <tr><th>Timestamp</th><th>Action</th><th>IP</th><th>Détails</th></tr>
+        </thead>
+        <tbody>
+        {% for h in firewall_history %}
+            <tr>
+                <td style="color:var(--muted);font-size:10px;white-space:nowrap;">
+                    {{ h.timestamp[:19] }}
+                </td>
+                <td>
+                    {% if h.action == 'AUTHORIZE' %}
+                        <span class="tag" style="background:rgba(0,255,136,0.12);color:var(--success);border:1px solid rgba(0,255,136,0.3);">{{ h.action }}</span>
+                    {% elif h.action == 'BLOCK' %}
+                        <span class="tag" style="background:rgba(255,59,92,0.12);color:var(--danger);border:1px solid rgba(255,59,92,0.3);">{{ h.action }}</span>
+                    {% else %}
+                        <span class="tag tag-guest">{{ h.action }}</span>
+                    {% endif %}
+                </td>
+                <td><code style="color:var(--info);font-size:10px;">{{ h.ip }}</code></td>
+                <td style="color:var(--text-dim);font-size:10px;">{{ h.details }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if not firewall_history %}
+    <div class="empty">
+        <span class="empty-icon">◌</span>
+        Aucune activité enregistrée
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* Auto-refresh toutes les 5s */
+setInterval(async () => {
+    try {
+        const res = await fetch('/admin/api/firewall');
+        if(res.ok) {
+            // On peut mettre à jour les stats en JS si besoin
+            console.log('[firewall refresh OK]');
+        }
+    } catch(e) {}
+}, 5000);
+</script>
+{% endblock %}
