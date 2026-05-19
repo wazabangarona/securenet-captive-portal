@@ -7,6 +7,7 @@ class Session(db.Model):
 
     id               = db.Column(db.Integer,  primary_key=True)
     user_id          = db.Column(db.Integer,  db.ForeignKey('users.id'), nullable=False)
+    site_id          = db.Column(db.Integer,  db.ForeignKey('sites.id'), nullable=True)
     ip_address       = db.Column(db.String(45), nullable=False, index=True)
     mac_address      = db.Column(db.String(17), nullable=True)
     connected_at     = db.Column(db.DateTime, default=datetime.utcnow)

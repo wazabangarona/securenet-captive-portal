@@ -1,0 +1,205 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Multi-sites{% endblock %}
+{% block tb_path %}sites{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./sites --overview
+        </div>
+        <div class="page-subtitle">
+            Console multi-sites · {{ overview.total_sites }} emplacement(s) gérés
+        </div>
+    </div>
+    <a href="{{ url_for('sites.create_site') }}" class="btn-cyber btn-accent">
+        <span>+</span> Nouveau site
+    </a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="cyber-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- KPIs globaux multi-sites -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Sites totaux</div>
+        <div class="stat-value">{{ overview.total_sites }}</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-label">Sites actifs</div>
+        <div class="stat-value">{{ overview.active_sites }}</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-label">Utilisateurs globaux</div>
+        <div class="stat-value">{{ overview.total_users }}</div>
+    </div>
+    <div class="stat-card warn">
+        <div class="stat-label">Sessions actives</div>
+        <div class="stat-value">{{ overview.total_sessions }}</div>
+    </div>
+</div>
+
+<!-- Graphique comparaison -->
+<div class="panel" style="margin-bottom:14px;">
+    <div class="panel-header">
+        <span class="panel-title">Comparaison des sites</span>
+        <span class="panel-badge badge-live">LIVE</span>
+    </div>
+    <div class="chart-box">
+        <div class="chart-canvas-wrap lg">
+            <canvas id="chart-comparison"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Cartes de sites -->
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;">
+{% for site in sites %}
+    <a href="{{ url_for('sites.show_site', site_id=site.id) }}"
+       style="text-decoration:none;color:inherit;">
+        <div class="panel" style="margin:0;height:100%;transition:all 0.2s;
+                                   {% if not site.is_active %}opacity:0.5;{% endif %}">
+
+            <div style="padding:18px;border-bottom:1px solid var(--border);
+                        position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;
+                            background:{{ site.color }};"></div>
+
+                <div style="display:flex;align-items:center;gap:14px;">
+                    <div style="font-size:36px;line-height:1;">{{ site.icon }}</div>
+                    <div style="flex:1;min-width:0;">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                            <span style="color:{{ site.color }};font-size:9px;
+                                         font-family:monospace;letter-spacing:2px;font-weight:700;">
+                                {{ site.code }}
+                            </span>
+                            {% if site.is_active %}
+                                <span class="status">
+                                    <span class="status-dot success pulse"></span>
+                                    <span style="color:var(--success);font-size:9px;">ACTIF</span>
+                                </span>
+                            {% else %}
+                                <span style="color:var(--muted);font-size:9px;">INACTIF</span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size:14px;font-weight:600;color:var(--text);
+                                    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            {{ site.name }}
+                        </div>
+                        <div style="font-size:10px;color:var(--muted);margin-top:2px;
+                                    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            📍 {{ site.location or '—' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="padding:18px;">
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+                    <div style="text-align:center;padding:10px;background:var(--bg);border-radius:5px;">
+                        <div style="font-size:20px;font-weight:700;color:{{ site.color }};">
+                            {{ site.users_count }}
+                        </div>
+                        <div style="font-size:9px;color:var(--muted);letter-spacing:1px;
+                                    text-transform:uppercase;margin-top:3px;">
+                            Utilisateurs
+                        </div>
+                    </div>
+                    <div style="text-align:center;padding:10px;background:var(--bg);border-radius:5px;">
+                        <div style="font-size:20px;font-weight:700;color:var(--success);">
+                            {{ site.active_sessions_count }}
+                        </div>
+                        <div style="font-size:9px;color:var(--muted);letter-spacing:1px;
+                                    text-transform:uppercase;margin-top:3px;">
+                            En ligne
+                        </div>
+                    </div>
+                    <div style="text-align:center;padding:10px;background:var(--bg);border-radius:5px;">
+                        <div style="font-size:20px;font-weight:700;color:var(--info);">
+                            {{ site.tickets_count }}
+                        </div>
+                        <div style="font-size:9px;color:var(--muted);letter-spacing:1px;
+                                    text-transform:uppercase;margin-top:3px;">
+                            Tickets actifs
+                        </div>
+                    </div>
+                    <div style="text-align:center;padding:10px;background:var(--bg);border-radius:5px;">
+                        <div style="font-size:20px;font-weight:700;color:var(--warn);">
+                            {{ site.total_sessions }}
+                        </div>
+                        <div style="font-size:9px;color:var(--muted);letter-spacing:1px;
+                                    text-transform:uppercase;margin-top:3px;">
+                            Total sessions
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </a>
+{% endfor %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const c = getThemeColors();
+
+fetch('{{ url_for("sites.api_compare") }}')
+  .then(r => r.json())
+  .then(data => {
+    new Chart(document.getElementById('chart-comparison'), {
+        type: 'bar',
+        data: {
+            labels: data.map(s => s.icon + ' ' + s.name),
+            datasets: [
+                {
+                    label: 'Sessions actives',
+                    data: data.map(s => s.sessions_active),
+                    backgroundColor: c.success + 'aa',
+                    borderColor: c.success,
+                    borderWidth: 1,
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Utilisateurs',
+                    data: data.map(s => s.users),
+                    backgroundColor: c.info + 'aa',
+                    borderColor: c.info,
+                    borderWidth: 1,
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Échecs 24h',
+                    data: data.map(s => s.failed_24h),
+                    backgroundColor: c.danger + 'aa',
+                    borderColor: c.danger,
+                    borderWidth: 1,
+                    borderRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top', align: 'end',
+                          labels: { color: c.muted, font: {size: 10} } },
+                tooltip: { backgroundColor: c.bg, borderColor: c.border,
+                           borderWidth: 1, titleColor: c.text, bodyColor: c.text }
+            },
+            scales: {
+                x: { grid: { color: c.border }, ticks: { color: c.muted, font: {size: 10} } },
+                y: { grid: { color: c.border }, ticks: { color: c.muted }, beginAtZero: true }
+            }
+        }
+    });
+  });
+</script>
+{% endblock %}

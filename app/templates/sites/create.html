@@ -1,0 +1,92 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Nouveau site{% endblock %}
+{% block tb_path %}sites/create{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./sites --create
+        </div>
+        <div class="page-subtitle">Ajouter un nouvel emplacement géré</div>
+    </div>
+    <a href="{{ url_for('sites.list_sites') }}" class="btn-cyber btn-ghost">
+        <span>←</span> Retour
+    </a>
+</div>
+
+<div class="panel" style="max-width:680px;">
+    <div class="panel-header">
+        <span class="panel-title">Configuration du nouveau site</span>
+    </div>
+
+    <form method="POST" class="cyber-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label form-label-req">Code unique</label>
+                <input class="form-input" type="text" name="code"
+                       placeholder="ex: ANNEX" required maxlength="20"
+                       style="text-transform:uppercase;"
+                       pattern="[A-Z0-9_]+">
+                <div style="font-size:9px;color:var(--muted);margin-top:4px;">
+                    Lettres majuscules, chiffres et underscore uniquement
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label form-label-req">Nom complet</label>
+                <input class="form-input" type="text" name="name"
+                       placeholder="Campus Annexe" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Localisation</label>
+            <input class="form-input" type="text" name="location"
+                   placeholder="Dakar · Bâtiment B, 2e étage">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-textarea" name="description" rows="3"
+                      placeholder="Description du site et de son usage..."></textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Icône</label>
+                <select class="form-select" name="icon">
+                    <option value="🏢">🏢 Bâtiment</option>
+                    <option value="🏛">🏛 Campus principal</option>
+                    <option value="📚">📚 Bibliothèque</option>
+                    <option value="☕">☕ Café / Restaurant</option>
+                    <option value="🏨">🏨 Hôtel</option>
+                    <option value="🎪">🎪 Événement / Conférence</option>
+                    <option value="✈">✈ Aéroport</option>
+                    <option value="🏥">🏥 Hôpital / Santé</option>
+                    <option value="🛒">🛒 Commerce</option>
+                    <option value="🌐">🌐 Site distant</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Couleur d'accent</label>
+                <input type="color" class="form-input" name="color" value="#00ff88"
+                       style="height:42px;cursor:pointer;">
+            </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:24px;">
+            <button type="submit" class="btn-cyber btn-accent">
+                <span>+</span> Créer le site
+            </button>
+            <a href="{{ url_for('sites.list_sites') }}" class="btn-cyber btn-ghost">
+                Annuler
+            </a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

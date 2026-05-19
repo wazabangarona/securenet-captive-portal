@@ -1,0 +1,71 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Éditer {{ site.name }}{% endblock %}
+{% block tb_path %}sites/{{ site.code }}/edit{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">✎</span>
+            Édition · {{ site.name }}
+        </div>
+        <div class="page-subtitle">Modifier les paramètres du site</div>
+    </div>
+    <a href="{{ url_for('sites.show_site', site_id=site.id) }}" class="btn-cyber btn-ghost">
+        <span>←</span> Retour
+    </a>
+</div>
+
+<div class="panel" style="max-width:680px;">
+    <div class="panel-header">
+        <span class="panel-title">Configuration</span>
+        <span class="panel-badge badge-info">{{ site.code }}</span>
+    </div>
+
+    <form method="POST" class="cyber-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label class="form-label form-label-req">Nom complet</label>
+            <input class="form-input" type="text" name="name"
+                   value="{{ site.name }}" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Localisation</label>
+            <input class="form-input" type="text" name="location"
+                   value="{{ site.location or '' }}">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-textarea" name="description" rows="3">{{ site.description or '' }}</textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Icône (emoji)</label>
+                <input class="form-input" type="text" name="icon"
+                       value="{{ site.icon }}" maxlength="4"
+                       style="text-align:center;font-size:18px;">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Couleur</label>
+                <input type="color" class="form-input" name="color"
+                       value="{{ site.color }}" style="height:42px;cursor:pointer;">
+            </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:24px;">
+            <button type="submit" class="btn-cyber btn-accent">
+                <span>✓</span> Sauvegarder
+            </button>
+            <a href="{{ url_for('sites.show_site', site_id=site.id) }}" class="btn-cyber btn-ghost">
+                Annuler
+            </a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

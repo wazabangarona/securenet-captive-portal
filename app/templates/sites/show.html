@@ -1,0 +1,238 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ site.name }}{% endblock %}
+{% block tb_path %}sites/{{ site.code }}{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title" style="display:flex;align-items:center;gap:14px;">
+            <span style="font-size:30px;">{{ site.icon }}</span>
+            <div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="color:{{ site.color }};font-size:10px;font-family:monospace;
+                                 letter-spacing:2px;">{{ site.code }}</span>
+                    {% if site.is_active %}
+                        <span class="status">
+                            <span class="status-dot success pulse"></span>
+                            <span style="color:var(--success);font-size:10px;">ACTIF</span>
+                        </span>
+                    {% endif %}
+                </div>
+                <div style="font-size:18px;font-weight:600;color:var(--text);margin-top:2px;">
+                    {{ site.name }}
+                </div>
+            </div>
+        </div>
+        <div class="page-subtitle">
+            📍 {{ site.location or 'Localisation non renseignée' }} · Fuseau {{ site.timezone }}
+        </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <a href="{{ url_for('sites.toggle_site', site_id=site.id) }}"
+           class="btn-cyber {{ 'btn-danger' if site.is_active else 'btn-accent' }}">
+            {{ 'Désactiver' if site.is_active else 'Activer' }}
+        </a>
+        <a href="{{ url_for('sites.edit_site', site_id=site.id) }}" class="btn-cyber btn-ghost">
+            <span>✎</span> Éditer
+        </a>
+        <a href="{{ url_for('sites.list_sites') }}" class="btn-cyber btn-ghost">
+            <span>←</span> Retour
+        </a>
+    </div>
+</div>
+
+{% if site.description %}
+<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;
+            padding:12px 16px;margin-bottom:14px;font-size:11px;color:var(--text-dim);
+            border-left:3px solid {{ site.color }};">
+    {{ site.description }}
+</div>
+{% endif %}
+
+<!-- KPIs du site -->
+<div class="stats-grid">
+    <div class="stat-card success">
+        <div class="stat-label">Sessions actives</div>
+        <div class="stat-value">{{ stats.sessions_active }}</div>
+        <div class="stat-sub">utilisateurs en ligne</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-label">Utilisateurs</div>
+        <div class="stat-value">{{ stats.users_active }}</div>
+        <div class="stat-sub">comptes actifs</div>
+    </div>
+    <div class="stat-card warn">
+        <div class="stat-label">Total sessions</div>
+        <div class="stat-value">{{ stats.sessions_total }}</div>
+        <div class="stat-sub">depuis création</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-label">Échecs 24h</div>
+        <div class="stat-value">{{ stats.failed_24h }}</div>
+        <div class="stat-sub">tentatives bloquées</div>
+    </div>
+</div>
+
+<!-- Graphique activité 24h -->
+<div class="panel" style="margin-bottom:14px;">
+    <div class="panel-header">
+        <span class="panel-title">Activité 24h pour ce site</span>
+        <span class="panel-badge badge-info">{{ stats.success_24h }} CONNEXIONS</span>
+    </div>
+    <div class="chart-box">
+        <div class="chart-canvas-wrap lg">
+            <canvas id="chart-site-activity"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Détails -->
+<div class="grid-2">
+
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Sessions actives</span>
+            <span class="panel-badge badge-live">{{ stats.sessions_active }}</span>
+        </div>
+        {% if active_sessions %}
+        <table class="cyber-table">
+            <thead><tr><th>Utilisateur</th><th>IP</th><th>Depuis</th></tr></thead>
+            <tbody>
+            {% for s in active_sessions %}
+                <tr>
+                    <td>
+                        <span class="status">
+                            <span class="status-dot success pulse"></span>
+                            <strong>{{ s.user.username }}</strong>
+                        </span>
+                    </td>
+                    <td><code style="color:var(--info);font-size:10px;">{{ s.ip_address }}</code></td>
+                    <td style="color:var(--muted);font-size:10px;">{{ s.connected_at.strftime('%H:%M') }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <div class="empty">
+                <span class="empty-icon">◌</span>
+                Aucune session active
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Top utilisateurs</span>
+        </div>
+        {% if top_users %}
+        <table class="cyber-table">
+            <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Dernier login</th></tr></thead>
+            <tbody>
+            {% for u in top_users %}
+                <tr>
+                    <td><strong>{{ u.username }}</strong></td>
+                    <td><span class="tag tag-{{ u.role }}">{{ u.role }}</span></td>
+                    <td style="color:var(--muted);font-size:10px;">
+                        {{ u.last_login.strftime('%d/%m %H:%M') if u.last_login else 'Jamais' }}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <div class="empty">
+                <span class="empty-icon">◌</span>
+                Aucun utilisateur
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Logs du site -->
+<div class="panel" style="margin-top:14px;">
+    <div class="panel-header">
+        <span class="panel-title">Logs récents · {{ site.code }}</span>
+    </div>
+    <table class="cyber-table">
+        <thead>
+            <tr><th>Timestamp</th><th>Action</th><th>IP</th><th>Détails</th></tr>
+        </thead>
+        <tbody>
+        {% for log in recent_logs %}
+            <tr>
+                <td style="color:var(--muted);font-size:10px;white-space:nowrap;">
+                    {{ log.timestamp.strftime('%d/%m %H:%M:%S') }}
+                </td>
+                <td>
+                    {% if log.action == 'login_success' %}
+                        <span class="tag" style="background:rgba(0,255,136,0.12);color:var(--success);border:1px solid rgba(0,255,136,0.3);">AUTH_OK</span>
+                    {% elif log.action == 'login_failed' %}
+                        <span class="tag" style="background:rgba(255,59,92,0.12);color:var(--danger);border:1px solid rgba(255,59,92,0.3);">AUTH_FAIL</span>
+                    {% else %}
+                        <span class="tag tag-guest">{{ log.action | upper }}</span>
+                    {% endif %}
+                </td>
+                <td><code style="color:var(--info);font-size:10px;">{{ log.ip_address }}</code></td>
+                <td style="color:var(--text-dim);font-size:10px;">{{ log.details or '—' }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const HOURLY = {{ hourly | tojson }};
+const SITE_COLOR = '{{ site.color }}';
+const c = getThemeColors();
+
+new Chart(document.getElementById('chart-site-activity'), {
+    type: 'line',
+    data: {
+        labels: HOURLY.map(h => h.hour + 'h'),
+        datasets: [
+            {
+                label: 'Connexions',
+                data: HOURLY.map(h => h.success),
+                borderColor: SITE_COLOR,
+                backgroundColor: SITE_COLOR + '30',
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.35,
+                fill: true,
+            },
+            {
+                label: 'Échecs',
+                data: HOURLY.map(h => h.failed),
+                borderColor: c.danger,
+                backgroundColor: c.danger + '20',
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.35,
+                fill: true,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'top', align: 'end',
+                      labels: { color: c.muted, font: {size: 10} } },
+            tooltip: { backgroundColor: c.bg, borderColor: c.border,
+                       borderWidth: 1, titleColor: c.text, bodyColor: c.text }
+        },
+        scales: {
+            x: { grid: { color: c.border }, ticks: { color: c.muted } },
+            y: { grid: { color: c.border }, ticks: { color: c.muted }, beginAtZero: true }
+        }
+    }
+});
+</script>
+{% endblock %}
