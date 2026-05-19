@@ -1,0 +1,78 @@
+{% extends "mobile/base_mobile.html" %}
+{% block title %}Connexion · SecureNet{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+
+<div style="min-height:calc(100vh - 32px);display:flex;flex-direction:column;
+            align-items:center;justify-content:center;padding:20px 0;">
+
+    <div style="width:80px;height:80px;background:var(--bg-card);
+                border:2px solid var(--accent);border-radius:18px;
+                display:flex;align-items:center;justify-content:center;
+                font-size:38px;font-weight:700;color:var(--accent);
+                margin-bottom:20px;box-shadow:var(--glow);">
+        S
+    </div>
+
+    <div style="font-size:20px;font-weight:700;color:var(--accent);
+                letter-spacing:4px;margin-bottom:6px;">
+        SECURENET
+    </div>
+    <div style="font-size:10px;color:var(--muted);letter-spacing:2px;
+                text-transform:uppercase;margin-bottom:32px;">
+        Console mobile · v2.5
+    </div>
+
+    <div class="m-card" style="width:100%;">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="cyber-alert {{ category }}" style="font-size:11px;margin-bottom:14px;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:9px;color:var(--muted);
+                              letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">
+                    Identifiant
+                </label>
+                <input class="form-input" type="text" name="username"
+                       placeholder="admin" required autofocus
+                       autocomplete="username"
+                       style="font-size:14px;">
+            </div>
+
+            <div style="margin-bottom:18px;">
+                <label style="display:block;font-size:9px;color:var(--muted);
+                              letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">
+                    Mot de passe
+                </label>
+                <input class="form-input" type="password" name="password"
+                       placeholder="••••••••" required
+                       autocomplete="current-password"
+                       style="font-size:14px;">
+            </div>
+
+            <button type="submit" class="btn-cyber btn-accent"
+                    style="width:100%;justify-content:center;padding:12px;font-size:11px;
+                           letter-spacing:2px;">
+                SE CONNECTER →
+            </button>
+        </form>
+    </div>
+
+    <div style="margin-top:24px;font-size:9px;color:var(--muted);
+                text-align:center;letter-spacing:1px;line-height:1.7;">
+        Authentification via FreeRADIUS<br>
+        Toutes les connexions sont enregistrées
+    </div>
+</div>
+
+{% endblock %}

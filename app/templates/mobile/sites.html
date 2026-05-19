@@ -1,0 +1,64 @@
+{% extends "mobile/base_mobile.html" %}
+{% block title %}Sites{% endblock %}
+
+{% block content %}
+
+<div style="margin-bottom:14px;">
+    <div style="font-size:18px;font-weight:600;color:var(--text);">
+        Sites gérés
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+        {{ sites | length }} emplacement(s)
+    </div>
+</div>
+
+{% for site in sites %}
+    <div class="m-card" style="padding:0;overflow:hidden;">
+        <div style="height:3px;background:{{ site.color }};"></div>
+        <div style="padding:14px;display:flex;align-items:center;gap:14px;">
+            <div style="font-size:32px;">{{ site.icon }}</div>
+            <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:9px;font-family:monospace;letter-spacing:1.5px;
+                                 color:{{ site.color }};font-weight:700;">{{ site.code }}</span>
+                    <span class="status">
+                        <span class="status-dot success pulse"></span>
+                    </span>
+                </div>
+                <div style="font-size:13px;font-weight:600;color:var(--text);
+                            white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                    {{ site.name }}
+                </div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;">
+                    📍 {{ site.location or '—' }}
+                </div>
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;
+                    border-top:1px solid var(--border);">
+            <div style="padding:10px;text-align:center;border-right:1px solid var(--border);">
+                <div style="font-size:16px;font-weight:700;color:{{ site.color }};">
+                    {{ site.users_count }}
+                </div>
+                <div style="font-size:8px;color:var(--muted);letter-spacing:1px;
+                            text-transform:uppercase;margin-top:2px;">Users</div>
+            </div>
+            <div style="padding:10px;text-align:center;border-right:1px solid var(--border);">
+                <div style="font-size:16px;font-weight:700;color:var(--success);">
+                    {{ site.active_sessions_count }}
+                </div>
+                <div style="font-size:8px;color:var(--muted);letter-spacing:1px;
+                            text-transform:uppercase;margin-top:2px;">Actifs</div>
+            </div>
+            <div style="padding:10px;text-align:center;">
+                <div style="font-size:16px;font-weight:700;color:var(--warn);">
+                    {{ site.total_sessions }}
+                </div>
+                <div style="font-size:8px;color:var(--muted);letter-spacing:1px;
+                            text-transform:uppercase;margin-top:2px;">Total</div>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+
+{% endblock %}

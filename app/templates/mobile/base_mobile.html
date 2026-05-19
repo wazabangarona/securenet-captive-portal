@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#00ff88">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SecureNet">
+    <link rel="manifest" href="{{ url_for('static', filename='pwa/manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='pwa/icons/icon-192.png') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='pwa/icons/icon-192.png') }}">
+    <title>{% block title %}SecureNet{% endblock %}</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css') }}">
+    <style>
+    /* ═══ MOBILE OVERRIDES ═══ */
+    body {
+        background: var(--bg);
+        font-size: 14px;
+        padding-bottom: 70px;
+        min-height: 100vh;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .m-shell { max-width: 100%; min-height: 100vh; }
+
+    /* ═══ HEADER ═══ */
+    .m-header {
+        position: sticky; top: 0; z-index: 50;
+        background: var(--bg2);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 16px;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .m-title {
+        font-size: 13px; font-weight: 700;
+        color: var(--accent); letter-spacing: 2px;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .m-title::before {
+        content: '';
+        width: 8px; height: 8px;
+        background: var(--accent);
+        border-radius: 1px;
+        box-shadow: 0 0 6px var(--accent);
+    }
+    .m-actions { display: flex; align-items: center; gap: 10px; }
+    .m-icon-btn {
+        width: 38px; height: 38px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--text); cursor: pointer;
+        font-size: 16px;
+        text-decoration: none;
+    }
+    .m-icon-btn:active { transform: scale(0.95); }
+
+    /* ═══ CONTENT ═══ */
+    .m-content { padding: 16px; }
+
+    .m-section-title {
+        font-size: 10px;
+        color: var(--muted);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin: 18px 0 10px;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .m-section-title::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+    }
+
+    /* ═══ CARDS ═══ */
+    .m-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 12px;
+    }
+
+    .m-stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .m-stat {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+        position: relative;
+        overflow: hidden;
+    }
+    .m-stat::before {
+        content: '';
+        position: absolute; top: 0; left: 0; right: 0;
+        height: 2px; background: var(--accent);
+    }
+    .m-stat.danger::before  { background: var(--danger); }
+    .m-stat.warn::before    { background: var(--warn); }
+    .m-stat.info::before    { background: var(--info); }
+    .m-stat-label {
+        font-size: 9px; color: var(--muted);
+        letter-spacing: 1.5px; text-transform: uppercase;
+        margin-bottom: 6px;
+    }
+    .m-stat-value {
+        font-size: 26px; font-weight: 700;
+        color: var(--accent); line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+    .m-stat.danger .m-stat-value { color: var(--danger); }
+    .m-stat.warn   .m-stat-value { color: var(--warn); }
+    .m-stat.info   .m-stat-value { color: var(--info); }
+    .m-stat-sub { font-size: 9px; color: var(--text-dim); margin-top: 4px; }
+
+    /* ═══ LIST ITEMS ═══ */
+    .m-list-item {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 8px;
+        display: flex; align-items: center; gap: 12px;
+    }
+    .m-list-icon {
+        width: 36px; height: 36px;
+        background: var(--accent-bg);
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent); font-size: 14px;
+        flex-shrink: 0;
+    }
+    .m-list-body { flex: 1; min-width: 0; }
+    .m-list-title {
+        font-size: 13px; font-weight: 600; color: var(--text);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .m-list-sub {
+        font-size: 10px; color: var(--muted);
+        margin-top: 2px;
+    }
+    .m-list-meta {
+        font-size: 9px; color: var(--text-dim);
+        flex-shrink: 0;
+    }
+
+    /* ═══ BOTTOM NAV ═══ */
+    .m-bottom-nav {
+        position: fixed; bottom: 0; left: 0; right: 0;
+        background: var(--bg2);
+        border-top: 1px solid var(--border);
+        display: flex; justify-content: space-around;
+        padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+        z-index: 100;
+    }
+    .m-nav-item {
+        flex: 1;
+        display: flex; flex-direction: column; align-items: center;
+        gap: 4px;
+        color: var(--muted); text-decoration: none;
+        padding: 6px;
+        transition: color 0.15s;
+    }
+    .m-nav-item.active { color: var(--accent); }
+    .m-nav-icon { font-size: 18px; }
+    .m-nav-label {
+        font-size: 9px; font-weight: 600;
+        letter-spacing: 0.5px; text-transform: uppercase;
+    }
+
+    /* ═══ INSTALL PROMPT ═══ */
+    .install-prompt {
+        position: fixed; bottom: 85px; left: 14px; right: 14px;
+        background: var(--bg2);
+        border: 1px solid var(--accent);
+        border-radius: 10px;
+        padding: 14px;
+        display: none;
+        z-index: 200;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        animation: slideUp 0.3s ease;
+    }
+    .install-prompt.show { display: flex; align-items: center; gap: 12px; }
+    @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+    /* ═══ RESPONSIVE ═══ */
+    @media (min-width: 600px) {
+        .m-shell { max-width: 480px; margin: 0 auto; box-shadow: 0 0 40px rgba(0,0,0,0.3); }
+    }
+    </style>
+</head>
+<body data-theme="matrix">
+
+<div class="m-shell">
+
+    {% block header %}
+    <header class="m-header">
+        <div class="m-title">SecureNet</div>
+        <div class="m-actions">
+            <a href="{{ url_for('mobile.profile') }}" class="m-icon-btn">👤</a>
+        </div>
+    </header>
+    {% endblock %}
+
+    <main class="m-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="cyber-alert {{ category }}" style="font-size:11px;">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% if session.get('user_id') %}
+    <nav class="m-bottom-nav">
+        <a href="{{ url_for('mobile.dashboard') }}"
+           class="m-nav-item {% if request.endpoint == 'mobile.dashboard' %}active{% endif %}">
+            <span class="m-nav-icon">⬡</span>
+            <span class="m-nav-label">Home</span>
+        </a>
+        <a href="{{ url_for('mobile.sessions_view') }}"
+           class="m-nav-item {% if request.endpoint == 'mobile.sessions_view' %}active{% endif %}">
+            <span class="m-nav-icon">◎</span>
+            <span class="m-nav-label">Sessions</span>
+        </a>
+        <a href="{{ url_for('mobile.sites_view') }}"
+           class="m-nav-item {% if request.endpoint == 'mobile.sites_view' %}active{% endif %}">
+            <span class="m-nav-icon">🌐</span>
+            <span class="m-nav-label">Sites</span>
+        </a>
+        <a href="{{ url_for('mobile.logs_view') }}"
+           class="m-nav-item {% if request.endpoint == 'mobile.logs_view' %}active{% endif %}">
+            <span class="m-nav-icon">≡</span>
+            <span class="m-nav-label">Logs</span>
+        </a>
+        <a href="{{ url_for('mobile.profile') }}"
+           class="m-nav-item {% if request.endpoint == 'mobile.profile' %}active{% endif %}">
+            <span class="m-nav-icon">⚙</span>
+            <span class="m-nav-label">Profil</span>
+        </a>
+    </nav>
+    {% endif %}
+
+    <!-- Install prompt -->
+    <div class="install-prompt" id="install-prompt">
+        <div style="font-size:24px;">📲</div>
+        <div style="flex:1;">
+            <div style="font-size:12px;font-weight:600;color:var(--accent);">
+                Installer SecureNet
+            </div>
+            <div style="font-size:10px;color:var(--text-dim);margin-top:2px;">
+                Accès rapide depuis votre écran d'accueil
+            </div>
+        </div>
+        <button class="btn-cyber btn-accent" id="install-btn"
+                style="font-size:10px;padding:6px 12px;">
+            INSTALLER
+        </button>
+        <button class="m-icon-btn" onclick="dismissInstall()"
+                style="width:30px;height:30px;font-size:14px;">×</button>
+    </div>
+
+</div>
+
+<script>
+/* Service worker */
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/mobile/sw.js', { scope: '/' })
+        .then(reg => console.log('SW registered:', reg.scope))
+        .catch(err => console.warn('SW registration failed:', err));
+}
+
+/* Install prompt */
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!localStorage.getItem('install-dismissed')) {
+        setTimeout(() => {
+            document.getElementById('install-prompt').classList.add('show');
+        }, 1500);
+    }
+});
+
+document.getElementById('install-btn')?.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+        document.getElementById('install-prompt').classList.remove('show');
+    }
+    deferredPrompt = null;
+});
+
+function dismissInstall() {
+    document.getElementById('install-prompt').classList.remove('show');
+    localStorage.setItem('install-dismissed', '1');
+}
+
+/* Auto-refresh des stats */
+{% block scripts %}{% endblock %}
+</script>
+
+</body>
+</html>

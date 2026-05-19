@@ -1,0 +1,132 @@
+{% extends "mobile/base_mobile.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<div style="margin-bottom:18px;">
+    <div style="font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;">
+        Bonjour
+    </div>
+    <div style="font-size:20px;font-weight:600;color:var(--text);margin-top:2px;">
+        {{ user.username }}
+        <span class="tag tag-{{ user.role }}" style="vertical-align:middle;margin-left:6px;">
+            {{ user.role | upper }}
+        </span>
+    </div>
+</div>
+
+<div class="m-section-title">📊 Vue temps réel</div>
+
+<div class="m-stats-grid">
+    <div class="m-stat">
+        <div class="m-stat-label">Sessions actives</div>
+        <div class="m-stat-value" id="kpi-active">{{ stats.active_sessions }}</div>
+        <div class="m-stat-sub">en ligne maintenant</div>
+    </div>
+    <div class="m-stat info">
+        <div class="m-stat-label">Utilisateurs</div>
+        <div class="m-stat-value">{{ stats.total_users }}</div>
+        <div class="m-stat-sub">comptes total</div>
+    </div>
+    <div class="m-stat danger">
+        <div class="m-stat-label">Échecs 24h</div>
+        <div class="m-stat-value" id="kpi-failed">{{ stats.failed_24h }}</div>
+        <div class="m-stat-sub">tentatives</div>
+    </div>
+    <div class="m-stat warn">
+        <div class="m-stat-label">Tickets actifs</div>
+        <div class="m-stat-value">{{ stats.active_tickets }}</div>
+        <div class="m-stat-sub">QR codes</div>
+    </div>
+</div>
+
+<div class="m-section-title">⚡ Activité 24h</div>
+
+<div class="m-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div>
+            <div style="font-size:9px;color:var(--muted);letter-spacing:1px;">CONNEXIONS RÉUSSIES</div>
+            <div style="font-size:22px;color:var(--success);font-weight:700;margin-top:2px;">
+                {{ stats.success_24h }}
+            </div>
+        </div>
+        <div style="text-align:right;">
+            <div style="font-size:9px;color:var(--muted);letter-spacing:1px;">ÉCHECS</div>
+            <div style="font-size:22px;color:var(--danger);font-weight:700;margin-top:2px;">
+                {{ stats.failed_24h }}
+            </div>
+        </div>
+    </div>
+
+    {% set total = stats.success_24h + stats.failed_24h %}
+    {% if total > 0 %}
+        {% set success_pct = (stats.success_24h / total * 100) | round %}
+        <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--bg);">
+            <div style="width:{{ success_pct }}%;background:var(--success);"></div>
+            <div style="flex:1;background:var(--danger);"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:6px;">
+            <span>{{ success_pct }}% succès</span>
+            <span>{{ 100 - success_pct }}% échecs</span>
+        </div>
+    {% else %}
+        <div style="text-align:center;padding:10px;color:var(--muted);font-size:10px;">
+            Aucune activité ces dernières 24h
+        </div>
+    {% endif %}
+</div>
+
+<div class="m-section-title">🚀 Actions rapides</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <a href="{{ url_for('mobile.sessions_view') }}" class="m-card"
+       style="text-decoration:none;display:flex;align-items:center;gap:10px;padding:14px;">
+        <div style="font-size:22px;">◎</div>
+        <div>
+            <div style="font-size:11px;color:var(--accent);font-weight:600;">Sessions</div>
+            <div style="font-size:9px;color:var(--muted);">{{ stats.active_sessions }} actives</div>
+        </div>
+    </a>
+
+    <a href="{{ url_for('mobile.sites_view') }}" class="m-card"
+       style="text-decoration:none;display:flex;align-items:center;gap:10px;padding:14px;">
+        <div style="font-size:22px;">🌐</div>
+        <div>
+            <div style="font-size:11px;color:var(--accent);font-weight:600;">Sites</div>
+            <div style="font-size:9px;color:var(--muted);">{{ stats.total_sites }} gérés</div>
+        </div>
+    </a>
+
+    <a href="{{ url_for('mobile.logs_view') }}" class="m-card"
+       style="text-decoration:none;display:flex;align-items:center;gap:10px;padding:14px;">
+        <div style="font-size:22px;">≡</div>
+        <div>
+            <div style="font-size:11px;color:var(--accent);font-weight:600;">Logs</div>
+            <div style="font-size:9px;color:var(--muted);">Activité système</div>
+        </div>
+    </a>
+
+    <a href="{{ url_for('admin.dashboard') }}" class="m-card"
+       style="text-decoration:none;display:flex;align-items:center;gap:10px;padding:14px;">
+        <div style="font-size:22px;">💻</div>
+        <div>
+            <div style="font-size:11px;color:var(--accent);font-weight:600;">Console</div>
+            <div style="font-size:9px;color:var(--muted);">Version desktop</div>
+        </div>
+    </a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+/* Auto-refresh KPIs toutes les 15s */
+setInterval(async () => {
+    try {
+        const res = await fetch('{{ url_for("mobile.api_stats") }}');
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById('kpi-active').textContent = data.active_sessions;
+        document.getElementById('kpi-failed').textContent = data.failed_24h;
+    } catch(e) {}
+}, 15000);
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "mobile/base_mobile.html" %}
+{% block title %}Sessions actives{% endblock %}
+
+{% block content %}
+
+<div style="margin-bottom:14px;">
+    <div style="font-size:18px;font-weight:600;color:var(--text);">
+        Sessions actives
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+        {{ sessions | length }} utilisateur(s) connectés
+    </div>
+</div>
+
+{% if sessions %}
+    {% for s in sessions %}
+        <div class="m-list-item">
+            <div class="m-list-icon" style="background:rgba(0,255,136,0.15);">
+                <span class="status-dot success pulse"></span>
+            </div>
+            <div class="m-list-body">
+                <div class="m-list-title">{{ s.user.username }}</div>
+                <div class="m-list-sub">
+                    <code style="color:var(--info);">{{ s.ip_address }}</code>
+                    · <span class="tag tag-{{ s.user.role }}" style="font-size:8px;">{{ s.user.role }}</span>
+                </div>
+            </div>
+            <div class="m-list-meta">
+                {{ s.connected_at.strftime('%H:%M') }}
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <div class="empty" style="margin-top:40px;">
+        <div style="font-size:48px;color:var(--border);">◌</div>
+        <div style="margin-top:12px;color:var(--muted);">Aucune session active</div>
+    </div>
+{% endif %}
+
+{% endblock %}

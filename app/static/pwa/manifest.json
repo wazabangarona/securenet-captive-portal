@@ -1,0 +1,57 @@
+{
+    "name": "SecureNet Admin",
+    "short_name": "SecureNet",
+    "description": "Console mobile d'administration SecureNet Captive Portal",
+    "start_url": "/mobile",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#0a0e1a",
+    "theme_color": "#00ff88",
+    "scope": "/",
+    "lang": "fr",
+    "categories": ["productivity", "security", "utilities"],
+    "icons": [
+        {
+            "src": "/static/pwa/icons/icon-72.png",
+            "sizes": "72x72",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/pwa/icons/icon-96.png",
+            "sizes": "96x96",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/pwa/icons/icon-128.png",
+            "sizes": "128x128",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/pwa/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/pwa/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Dashboard",
+            "url": "/mobile/dashboard",
+            "icons": [{"src": "/static/pwa/icons/icon-96.png", "sizes": "96x96"}]
+        },
+        {
+            "name": "Sessions actives",
+            "url": "/mobile/sessions",
+            "icons": [{"src": "/static/pwa/icons/icon-96.png", "sizes": "96x96"}]
+        }
+    ]
+}

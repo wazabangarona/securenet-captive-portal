@@ -1,0 +1,95 @@
+{% extends "mobile/base_mobile.html" %}
+{% block title %}Profil{% endblock %}
+
+{% block content %}
+
+<div style="text-align:center;padding:24px 0;">
+    <div style="width:80px;height:80px;margin:0 auto 14px;
+                background:var(--accent-bg);border:2px solid var(--accent);
+                border-radius:50%;display:flex;align-items:center;justify-content:center;
+                font-size:32px;font-weight:700;color:var(--accent);box-shadow:var(--glow);">
+        {{ user.username[0] | upper }}
+    </div>
+    <div style="font-size:18px;font-weight:600;color:var(--text);">
+        {{ user.username }}
+    </div>
+    <div style="margin-top:6px;">
+        <span class="tag tag-{{ user.role }}">{{ user.role | upper }}</span>
+    </div>
+</div>
+
+<div class="m-section-title">Compte</div>
+
+<div class="m-list-item">
+    <div class="m-list-icon">📧</div>
+    <div class="m-list-body">
+        <div class="m-list-title">Email</div>
+        <div class="m-list-sub">{{ user.email or 'Non renseigné' }}</div>
+    </div>
+</div>
+
+<div class="m-list-item">
+    <div class="m-list-icon">👤</div>
+    <div class="m-list-body">
+        <div class="m-list-title">Nom complet</div>
+        <div class="m-list-sub">{{ user.full_name or 'Non renseigné' }}</div>
+    </div>
+</div>
+
+<div class="m-list-item">
+    <div class="m-list-icon">🔐</div>
+    <div class="m-list-body">
+        <div class="m-list-title">Authentification 2FA</div>
+        <div class="m-list-sub">
+            {% if user.totp_enabled %}
+                <span style="color:var(--success);">✓ Activée</span>
+            {% else %}
+                <span style="color:var(--warn);">⚠ Non activée</span>
+            {% endif %}
+        </div>
+    </div>
+    <a href="{{ url_for('twofa.status') }}" class="m-icon-btn">→</a>
+</div>
+
+<div class="m-list-item">
+    <div class="m-list-icon">⏰</div>
+    <div class="m-list-body">
+        <div class="m-list-title">Dernière connexion</div>
+        <div class="m-list-sub">
+            {{ user.last_login.strftime('%d/%m/%Y %H:%M') if user.last_login else 'Jamais' }}
+        </div>
+    </div>
+</div>
+
+<div class="m-section-title">Application</div>
+
+<div class="m-list-item" onclick="alert('Bientôt disponible')">
+    <div class="m-list-icon">🔔</div>
+    <div class="m-list-body">
+        <div class="m-list-title">Notifications push</div>
+        <div class="m-list-sub">Activer les alertes en temps réel</div>
+    </div>
+</div>
+
+<a href="{{ url_for('admin.dashboard') }}" class="m-list-item" style="text-decoration:none;">
+    <div class="m-list-icon">💻</div>
+    <div class="m-list-body">
+        <div class="m-list-title">Console desktop</div>
+        <div class="m-list-sub">Basculer vers la version complète</div>
+    </div>
+</a>
+
+<a href="{{ url_for('auth.logout') }}" class="m-list-item"
+   style="text-decoration:none;margin-top:20px;">
+    <div class="m-list-icon" style="background:rgba(255,59,92,0.15);color:var(--danger);">⏻</div>
+    <div class="m-list-body">
+        <div class="m-list-title" style="color:var(--danger);">Se déconnecter</div>
+        <div class="m-list-sub">Terminer la session mobile</div>
+    </div>
+</a>
+
+<div style="text-align:center;margin-top:24px;font-size:9px;color:var(--muted);letter-spacing:1px;">
+    SecureNet PWA v2.5 · Build {{ user.id }}
+</div>
+
+{% endblock %}

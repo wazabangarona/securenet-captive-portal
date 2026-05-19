@@ -1,0 +1,43 @@
+{% extends "mobile/base_mobile.html" %}
+{% block title %}Logs{% endblock %}
+
+{% block content %}
+
+<div style="margin-bottom:14px;">
+    <div style="font-size:18px;font-weight:600;color:var(--text);">
+        Logs système
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+        50 derniers événements
+    </div>
+</div>
+
+{% for log in logs %}
+    <div class="m-list-item">
+        <div class="m-list-icon" style="
+            {% if log.action == 'login_success' %}background:rgba(0,255,136,0.15);color:var(--success);
+            {% elif log.action == 'login_failed' %}background:rgba(255,59,92,0.15);color:var(--danger);
+            {% elif log.action == 'logout' %}background:rgba(0,170,255,0.15);color:var(--info);
+            {% else %}background:rgba(255,184,0,0.15);color:var(--warn);{% endif %}
+        ">
+            {% if log.action == 'login_success' %}✓
+            {% elif log.action == 'login_failed' %}✗
+            {% elif log.action == 'logout' %}↩
+            {% else %}!{% endif %}
+        </div>
+        <div class="m-list-body">
+            <div class="m-list-title" style="font-size:11px;">
+                {{ log.action.replace('_', ' ').title() }}
+            </div>
+            <div class="m-list-sub">
+                <code style="color:var(--info);">{{ log.ip_address }}</code>
+                {% if log.details %} · {{ log.details[:40] }}{% endif %}
+            </div>
+        </div>
+        <div class="m-list-meta">
+            {{ log.timestamp.strftime('%H:%M') }}
+        </div>
+    </div>
+{% endfor %}
+
+{% endblock %}
