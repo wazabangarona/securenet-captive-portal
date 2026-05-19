@@ -1,0 +1,219 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Analyse · {{ user.username }}{% endblock %}
+{% block tb_path %}analytics/{{ user.username }}{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">📊</span>
+            Analyse comportementale · {{ user.username }}
+        </div>
+        <div class="page-subtitle">
+            {{ analysis.sample_size.logs_30d }} logs · {{ analysis.sample_size.sessions_30d }} sessions · 30 derniers jours
+        </div>
+    </div>
+    <a href="{{ url_for('admin.analytics') }}" class="btn-cyber btn-ghost">
+        <span>←</span> Retour
+    </a>
+</div>
+
+<!-- Score principal -->
+<div class="grid-1-2" style="margin-bottom:14px;">
+
+    <!-- Gauge du score -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Score de risque global</span>
+            <span class="panel-badge badge-{{ analysis.color }}">{{ analysis.verdict }}</span>
+        </div>
+        <div style="padding:24px;text-align:center;">
+            <div style="position:relative;width:200px;height:200px;margin:0 auto;">
+                <canvas id="gauge" width="200" height="200"></canvas>
+                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;">
+                    <div style="font-size:42px;font-weight:700;color:var(--{{ analysis.color }});line-height:1;">
+                        {{ analysis.risk_score }}
+                    </div>
+                    <div style="font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:4px;">
+                        / 100
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top:18px;font-size:11px;color:var(--text-dim);line-height:1.6;">
+                Verdict : <strong style="color:var(--{{ analysis.color }});">{{ analysis.verdict }}</strong><br>
+                Analysé le {{ analysis.analyzed_at[:19] }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Radar des dimensions -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Décomposition par dimension</span>
+            <span class="panel-badge badge-info">6 DIMENSIONS</span>
+        </div>
+        <div class="chart-box">
+            <div class="chart-canvas-wrap lg">
+                <canvas id="chart-radar"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Détail dimension par dimension -->
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Détail par dimension</span>
+    </div>
+    <table class="cyber-table">
+        <thead>
+            <tr>
+                <th>Dimension</th>
+                <th>Mesure</th>
+                <th>Score</th>
+                <th>Pondération</th>
+                <th>Contribution</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for name, dim in analysis.dimensions.items() %}
+            <tr>
+                <td>
+                    <strong style="color:var(--text);text-transform:capitalize;">
+                        {{ name.replace('_', ' ') }}
+                    </strong>
+                </td>
+                <td style="color:var(--text-dim);font-size:11px;">{{ dim.label }}</td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="font-family:monospace;color:{% if dim.score >= 0.5 %}var(--danger){% elif dim.score >= 0.3 %}var(--warn){% else %}var(--success){% endif %};">
+                            {{ '%.2f' | format(dim.score) }}
+                        </span>
+                        <div style="flex:1;max-width:100px;height:5px;background:var(--bg);border-radius:3px;overflow:hidden;">
+                            <div style="height:100%;width:{{ (dim.score * 100) | round }}%;
+                                        background:{% if dim.score >= 0.5 %}var(--danger){% elif dim.score >= 0.3 %}var(--warn){% else %}var(--success){% endif %};"></div>
+                        </div>
+                    </div>
+                </td>
+                <td style="color:var(--muted);font-size:11px;">{{ dim.weight }}%</td>
+                <td style="font-family:monospace;color:var(--accent);">
+                    {{ '%.1f' | format(dim.score * dim.weight) }} pts
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Recommandations -->
+<div class="panel" style="margin-top:14px;">
+    <div class="panel-header">
+        <span class="panel-title">Recommandations</span>
+    </div>
+    <div style="padding:16px 20px;font-size:11px;color:var(--text-dim);line-height:1.8;">
+        {% if analysis.risk_score >= 70 %}
+            <div style="color:var(--danger);font-weight:600;margin-bottom:8px;">⚠ ACTION REQUISE</div>
+            • Forcer la déconnexion immédiate de toutes les sessions actives<br>
+            • Réinitialiser le mot de passe et activer la 2FA obligatoire<br>
+            • Investiguer les logs détaillés pour comprendre l'activité<br>
+            • Envisager un blocage temporaire de l'IP principale
+        {% elif analysis.risk_score >= 50 %}
+            <div style="color:var(--warn);font-weight:600;margin-bottom:8px;">📋 SURVEILLANCE RENFORCÉE</div>
+            • Activer la notification sur toutes ses connexions<br>
+            • Recommander fortement l'activation de la 2FA<br>
+            • Examiner les dimensions à score élevé ci-dessus
+        {% elif analysis.risk_score >= 30 %}
+            <div style="color:var(--info);font-weight:600;margin-bottom:8px;">👁 À SURVEILLER</div>
+            • Activité légèrement anormale détectée<br>
+            • Pas d'action immédiate requise<br>
+            • Re-évaluer dans 24h
+        {% else %}
+            <div style="color:var(--success);font-weight:600;margin-bottom:8px;">✓ COMPORTEMENT NORMAL</div>
+            • Aucune anomalie détectée<br>
+            • Profil cohérent et prévisible
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ANALYSIS = {{ analysis | tojson }};
+const c = getThemeColors();
+
+// Gauge
+const gaugeCanvas = document.getElementById('gauge');
+const gctx = gaugeCanvas.getContext('2d');
+function drawGauge() {
+    const score = ANALYSIS.risk_score;
+    const colors = c;
+    const center = 100;
+    const radius = 85;
+    const startAngle = Math.PI * 0.75;
+    const endAngle = Math.PI * 2.25;
+
+    gctx.clearRect(0, 0, 200, 200);
+
+    // Background arc
+    gctx.beginPath();
+    gctx.arc(center, center, radius, startAngle, endAngle);
+    gctx.lineWidth = 14;
+    gctx.strokeStyle = colors.border;
+    gctx.stroke();
+
+    // Score arc
+    const scoreColor = score >= 70 ? colors.danger
+                     : score >= 50 ? colors.warn
+                     : score >= 30 ? colors.info
+                     : colors.success;
+    gctx.beginPath();
+    gctx.arc(center, center, radius, startAngle,
+             startAngle + (endAngle - startAngle) * (score / 100));
+    gctx.lineWidth = 14;
+    gctx.strokeStyle = scoreColor;
+    gctx.lineCap = 'round';
+    gctx.stroke();
+}
+drawGauge();
+
+// Radar
+new Chart(document.getElementById('chart-radar'), {
+    type: 'radar',
+    data: {
+        labels: Object.keys(ANALYSIS.dimensions).map(k =>
+            k.replace('_',' ').replace(/\b\w/g, l => l.toUpperCase())),
+        datasets: [{
+            label: 'Score normalisé (0-1)',
+            data: Object.values(ANALYSIS.dimensions).map(d => d.score),
+            backgroundColor: c.accent + '30',
+            borderColor: c.accent,
+            borderWidth: 2,
+            pointBackgroundColor: c.accent,
+            pointRadius: 4,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: {color: c.muted} } },
+        scales: {
+            r: {
+                beginAtZero: true,
+                max: 1,
+                grid: {color: c.border},
+                angleLines: {color: c.border},
+                pointLabels: {color: c.text, font: {size: 10}},
+                ticks: {color: c.muted, backdropColor: 'transparent', font: {size: 9}},
+            }
+        }
+    }
+});
+
+window.addEventListener('themechange', () => {
+    setTimeout(() => { location.reload(); }, 100);
+});
+</script>
+{% endblock %}

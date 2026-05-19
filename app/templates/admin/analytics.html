@@ -1,0 +1,232 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Analytics{% endblock %}
+{% block tb_path %}analytics{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <div class="page-title">
+            <span class="page-title-pre">$</span>
+            ./analytics --behavioral
+        </div>
+        <div class="page-subtitle">
+            Analyse comportementale · {{ overview.total }} utilisateurs scannés
+        </div>
+    </div>
+    <button class="btn-cyber btn-accent" onclick="location.reload()">
+        <span>↻</span> Re-scanner
+    </button>
+</div>
+
+<!-- Distribution risque -->
+<div class="stats-grid">
+    <div class="stat-card danger">
+        <div class="stat-head">
+            <span class="stat-label">Risque CRITIQUE</span>
+            <span class="stat-trend down">≥ 70</span>
+        </div>
+        <div class="stat-value">{{ overview.critical }}</div>
+        <div class="stat-sub">comptes à investiguer</div>
+    </div>
+    <div class="stat-card warn">
+        <div class="stat-head">
+            <span class="stat-label">Risque ÉLEVÉ</span>
+            <span class="stat-trend">50-69</span>
+        </div>
+        <div class="stat-value">{{ overview.high }}</div>
+        <div class="stat-sub">surveillance accrue</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-head">
+            <span class="stat-label">Risque MOYEN</span>
+            <span class="stat-trend">30-49</span>
+        </div>
+        <div class="stat-value">{{ overview.medium }}</div>
+        <div class="stat-sub">à surveiller</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-head">
+            <span class="stat-label">NORMAL</span>
+            <span class="stat-trend">< 30</span>
+        </div>
+        <div class="stat-value">{{ overview.normal }}</div>
+        <div class="stat-sub">aucun problème détecté</div>
+    </div>
+</div>
+
+<!-- Graphique distribution -->
+<div class="grid-2" style="margin-bottom:14px;">
+
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Distribution des scores</span>
+            <span class="panel-badge badge-info">{{ overview.total }} USERS</span>
+        </div>
+        <div class="chart-box">
+            <div class="chart-canvas-wrap lg">
+                <canvas id="chart-distribution"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Pondération des dimensions</span>
+            <span class="panel-badge badge-info">MODÈLE</span>
+        </div>
+        <div class="chart-box">
+            <div class="chart-canvas-wrap lg">
+                <canvas id="chart-weights"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Top users à risque -->
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Top {{ users | length }} comptes par risque</span>
+        <span class="panel-badge badge-warn">CLASSEMENT</span>
+    </div>
+    <table class="cyber-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Utilisateur</th>
+                <th>Rôle</th>
+                <th>Score</th>
+                <th>Verdict</th>
+                <th>Dimensions critiques</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for u in users %}
+            <tr>
+                <td style="color:var(--muted);font-size:10px;">{{ loop.index }}</td>
+                <td>
+                    <strong style="color:var(--text);">{{ u.username }}</strong>
+                </td>
+                <td><span class="tag tag-{{ u.role }}">{{ u.role | upper }}</span></td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="font-family:monospace;font-size:14px;font-weight:700;
+                                     color:var(--{{ u.color }});">
+                            {{ u.risk_score }}
+                        </span>
+                        <div style="flex:1;max-width:80px;height:5px;
+                                    background:var(--bg);border-radius:3px;overflow:hidden;">
+                            <div style="height:100%;width:{{ u.risk_score }}%;
+                                        background:var(--{{ u.color }});"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    {% if u.verdict == 'CRITIQUE' %}
+                        <span class="tag" style="background:rgba(255,59,92,0.2);color:var(--danger);border:1px solid var(--danger);">🔴 {{ u.verdict }}</span>
+                    {% elif u.verdict == 'ÉLEVÉ' %}
+                        <span class="tag" style="background:rgba(255,184,0,0.12);color:var(--warn);border:1px solid rgba(255,184,0,0.3);">🟠 {{ u.verdict }}</span>
+                    {% elif u.verdict == 'MOYEN' %}
+                        <span class="tag" style="background:rgba(0,170,255,0.12);color:var(--info);border:1px solid rgba(0,170,255,0.3);">🟡 {{ u.verdict }}</span>
+                    {% else %}
+                        <span class="tag" style="background:rgba(0,255,136,0.12);color:var(--success);border:1px solid rgba(0,255,136,0.3);">🟢 {{ u.verdict }}</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:10px;color:var(--text-dim);">
+                    {% set critical_dims = [] %}
+                    {% for name, dim in u.dimensions.items() %}
+                        {% if dim.score >= 0.5 %}
+                            {% set _ = critical_dims.append(name) %}
+                        {% endif %}
+                    {% endfor %}
+                    {{ critical_dims | join(', ') or '—' }}
+                </td>
+                <td>
+                    <a href="{{ url_for('admin.analytics_user', user_id=u.user_id) }}"
+                       class="btn-cyber btn-ghost" style="font-size:9px;padding:4px 10px;">
+                       DÉTAIL
+                    </a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const DATA = {
+    distribution: {{ {
+        'critical': overview.critical,
+        'high':     overview.high,
+        'medium':   overview.medium,
+        'normal':   overview.normal,
+    } | tojson }},
+    weights: {
+        'Échecs récents':       25,
+        'Diversité IPs':        20,
+        'Cohérence horaire':    15,
+        'Diversité devices':    15,
+        'Patterns sessions':    15,
+        'Voyage impossible':    10,
+    }
+};
+
+const c = getThemeColors();
+
+// Distribution
+new Chart(document.getElementById('chart-distribution'), {
+    type: 'bar',
+    data: {
+        labels: ['Critique', 'Élevé', 'Moyen', 'Normal'],
+        datasets: [{
+            data: [DATA.distribution.critical, DATA.distribution.high,
+                   DATA.distribution.medium, DATA.distribution.normal],
+            backgroundColor: [c.danger, c.warn, c.info, c.success],
+            borderRadius: 4,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: {color: c.border}, ticks: {color: c.muted} },
+            y: { grid: {color: c.border}, ticks: {color: c.muted}, beginAtZero: true }
+        }
+    }
+});
+
+// Pondération
+new Chart(document.getElementById('chart-weights'), {
+    type: 'polarArea',
+    data: {
+        labels: Object.keys(DATA.weights),
+        datasets: [{
+            data: Object.values(DATA.weights),
+            backgroundColor: [
+                c.danger + '60', c.warn + '60', c.info + '60',
+                c.purple + '60', c.accent + '60', c.success + '60'
+            ],
+            borderColor: c.bg,
+            borderWidth: 1,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom',
+                      labels: {color: c.muted, font: {size: 10}, padding: 10} }
+        },
+        scales: {
+            r: { ticks: {color: c.muted}, grid: {color: c.border} }
+        }
+    }
+});
+</script>
+{% endblock %}
